@@ -51,7 +51,7 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
     this.body.setSize(96, 18);
-    this.body.setOffset(0, 3);
+    this.body.setOffset(0, tex === TEX.tvaPlatform ? 2 : 3);
 
     const dx = (options.dx ?? 0) * GAME.TILE_SIZE;
     const dy = (options.dy ?? 0) * GAME.TILE_SIZE;

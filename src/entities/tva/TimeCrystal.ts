@@ -8,10 +8,10 @@ export interface TimeCrystalOptions {
 }
 
 /**
- * Collectible Temporal Purple crystal in Level 4 with floating pulse, glow aura,
- * and single-pickup guard.
+ * Collectible Temporal Purple crystal in Level 4 rendered from the uploaded
+ * animated sparkle spritesheet, with glow aura and single-pickup guard.
  */
-export class TimeCrystal extends Phaser.Physics.Arcade.Image {
+export class TimeCrystal extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   readonly crystalId: string;
@@ -20,11 +20,11 @@ export class TimeCrystal extends Phaser.Physics.Arcade.Image {
   private readonly floatTween: Phaser.Tweens.Tween;
 
   constructor(scene: GameScene, x: number, y: number, options: TimeCrystalOptions = {}) {
-    super(scene, x, y, TEX.tvaCrystal);
+    super(scene, x, y, TEX.tvaCrystalSheet, 0);
     this.crystalId = options.crystalId ?? `${Math.round(x)},${Math.round(y)}`;
 
     this.glow = scene.add
-      .circle(x, y, 20, 0xa855f7, 0.22)
+      .circle(x, y, 22, 0xa855f7, 0.22)
       .setStrokeStyle(1.5, 0xe9d5ff, 0.45)
       .setDepth(DEPTH.items - 1);
 
@@ -36,8 +36,9 @@ export class TimeCrystal extends Phaser.Physics.Arcade.Image {
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
     this.body.moves = false;
-    this.body.setSize(24, 28);
-    this.body.setOffset(2, 2);
+    this.body.setSize(26, 32);
+    this.body.setOffset(5, 4);
+    this.play('tva-crystal-spin');
 
     this.floatTween = scene.tweens.add({
       targets: [this, this.glow],

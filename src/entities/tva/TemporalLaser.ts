@@ -14,9 +14,8 @@ export interface TemporalLaserOptions extends LaserConfig {
 }
 
 /**
- * Timed TVA security laser cycling cleanly through INACTIVE -> WARNING -> ACTIVE.
- * Uses an unrotated Arcade body for crisp overlap detection paired with emitter caps,
- * warning telegraph wire, and glowing plasma beam artwork.
+ * Timed TVA security laser cycling cleanly through INACTIVE -> WARNING -> ACTIVE,
+ * skinned with horizontal/vertical emitter states sliced from tva_enemies_sheet.png.
  */
 export class TemporalLaser extends Phaser.GameObjects.Rectangle {
   declare body: Phaser.Physics.Arcade.StaticBody;
@@ -73,7 +72,7 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
       .setVisible(false);
 
     this.beamSprite = scene.add
-      .tileSprite(centerX, centerY, lengthPx - 6, 14, TEX.tvaLaserBeam)
+      .tileSprite(centerX, centerY, lengthPx - 10, 14, TEX.tvaLaserBeam)
       .setDepth(DEPTH.hazards + 1)
       .setVisible(false);
 
@@ -81,12 +80,14 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
       this.beamSprite.setAngle(90);
     }
 
-    this.emitterA = scene.add
-      .image(capAx, capAy, TEX.tvaLaserEmitter)
-      .setDepth(DEPTH.hazards + 2);
-    this.emitterB = scene.add
-      .image(capBx, capBy, TEX.tvaLaserEmitter)
-      .setDepth(DEPTH.hazards + 2);
+    const offTex = orientation === 'H' ? TEX.tvaLaserHOff : TEX.tvaLaserVOff;
+    this.emitterA = scene.add.image(capAx, capAy, offTex).setDepth(DEPTH.hazards + 2);
+    this.emitterB = scene.add.image(capBx, capBy, offTex).setDepth(DEPTH.hazards + 2);
+    if (orientation === 'H') {
+      this.emitterB.setFlipX(true);
+    } else {
+      this.emitterB.setFlipY(true);
+    }
 
     this.sync(0, false);
 
@@ -107,14 +108,32 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
     allowAudio = true,
   ): { justEnteredWarning: boolean; justFired: boolean } {
     const evalRes = evaluateLaserState(elapsedMs, this.phase, this.config);
+    const changed = evalRes.state !== this.phase;
     this.phase = evalRes.state;
+
+    if (changed) {
+      const texKey =
+        this.orientation === 'H'
+          ? this.phase === 'INACTIVE'
+            ? TEX.tvaLaserHOff
+            : this.phase === 'WARNING'
+              ? TEX.tvaLaserHWarn
+              : TEX.tvaLaserHOn
+          : this.phase === 'INACTIVE'
+            ? TEX.tvaLaserVOff
+            : this.phase === 'WARNING'
+              ? TEX.tvaLaserVWarn
+              : TEX.tvaLaserVOn;
+      this.emitterA.setTexture(texKey);
+      this.emitterB.setTexture(texKey);
+    }
 
     if (this.phase === 'INACTIVE') {
       this.body.enable = false;
       this.beamSprite.setVisible(false);
       this.warningLine.setVisible(false);
-      this.emitterA.setTint(0x7c6f78);
-      this.emitterB.setTint(0x7c6f78);
+      this.emitterA.clearTint();
+      this.emitterB.clearTint();
     } else if (this.phase === 'WARNING') {
       this.body.enable = false;
       this.beamSprite.setVisible(false);
@@ -122,20 +141,16 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
       this.warningLine
         .setVisible(true)
         .setStrokeStyle(pulse ? 3 : 1.5, pulse ? 0xffb347 : 0xff3434, pulse ? 0.9 : 0.45);
-      this.emitterA.setTint(pulse ? 0xffb347 : 0xff6b35);
-      this.emitterB.setTint(pulse ? 0xffb347 : 0xff6b35);
+      this.emitterA.setTint(pulse ? 0xffffff : 0xffb347);
+      this.emitterB.setTint(pulse ? 0xffffff : 0xffb347);
     } else {
       this.body.enable = true;
       this.warningLine.setVisible(false);
       this.beamSprite.setVisible(true);
-      if (this.orientation === 'H') {
-        this.beamSprite.tilePositionX += 2.4;
-      } else {
-        this.beamSprite.tilePositionX += 2.4;
-      }
-      this.beamSprite.setAlpha(0.86 + 0.14 * Math.sin(elapsedMs / 45));
-      this.emitterA.setTint(0xffffff);
-      this.emitterB.setTint(0xffffff);
+      this.beamSprite.tilePositionX += 2.4;
+      this.beamSprite.setAlpha(0.88 + 0.12 * Math.sin(elapsedMs / 45));
+      this.emitterA.clearTint();
+      this.emitterB.clearTint();
     }
 
     return {

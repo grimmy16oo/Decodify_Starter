@@ -35,26 +35,6 @@
   ],
   "objects": [
     {
-      "type": "tva.banner",
-      "x": 4,
-      "y": 9
-    },
-    {
-      "type": "tva.desk",
-      "x": 7,
-      "y": 14
-    },
-    {
-      "type": "tva.monitor",
-      "x": 7,
-      "y": 13.1
-    },
-    {
-      "type": "tva.banner",
-      "x": 25,
-      "y": 9
-    },
-    {
       "type": "coin",
       "x": 10,
       "y": 12
@@ -90,11 +70,6 @@
       "warningMs": 900,
       "activeMs": 1200,
       "offsetMs": 0
-    },
-    {
-      "type": "tva.banner",
-      "x": 42,
-      "y": 6
     },
     {
       "type": "tva.laser",
@@ -160,21 +135,6 @@
       "y": 9.5
     },
     {
-      "type": "tva.desk",
-      "x": 76,
-      "y": 14
-    },
-    {
-      "type": "tva.monitor",
-      "x": 79,
-      "y": 14
-    },
-    {
-      "type": "tva.banner",
-      "x": 81,
-      "y": 6
-    },
-    {
       "type": "tva.switch",
       "x": 80,
       "y": 11,
@@ -211,11 +171,6 @@
       "type": "coin",
       "x": 99.5,
       "y": 10.5
-    },
-    {
-      "type": "tva.monitor",
-      "x": 103,
-      "y": 12
     },
     {
       "type": "tva.switch",
@@ -303,16 +258,6 @@
       "warningMs": 750,
       "activeMs": 1100,
       "offsetMs": 600
-    },
-    {
-      "type": "tva.banner",
-      "x": 139.5,
-      "y": 9.5
-    },
-    {
-      "type": "tva.banner",
-      "x": 145.5,
-      "y": 9.5
     },
     {
       "type": "goal",

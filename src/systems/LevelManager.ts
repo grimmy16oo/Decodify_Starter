@@ -109,9 +109,11 @@ export class LevelManager {
             this.scene.add.image(px, py, onewayTex).setDepth(DEPTH.oneway);
             break;
           }
-          case 'spike':
-            this.spawned.push(new Spikes(this.scene, px, py));
+          case 'spike': {
+            const spikeTex = this.def.id === 'level-4' ? TEX.tvaSpikes : TEX.spike;
+            this.spawned.push(new Spikes(this.scene, px, py, spikeTex));
             break;
+          }
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;

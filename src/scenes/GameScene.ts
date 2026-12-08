@@ -92,12 +92,11 @@ export class GameScene extends Phaser.Scene {
   private tvaLastClockTickSec = -1;
   private tvaCurrentZone: TvaZoneId = 1;
   private nearTvaSwitch?: TvaSwitch;
-  private tvaClockHands: Array<{
-    minute: Phaser.GameObjects.Rectangle;
-    hour: Phaser.GameObjects.Rectangle;
-    speed: number;
-  }> = [];
-  private tvaMonitors: Phaser.GameObjects.Image[] = [];
+  private tvaZoneBgs?: {
+    reception: Phaser.GameObjects.Image;
+    security: Phaser.GameObjects.Image;
+    control: Phaser.GameObjects.Image;
+  };
   private tvaAmbientEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -143,8 +142,7 @@ export class GameScene extends Phaser.Scene {
     this.tvaLastClockTickSec = -1;
     this.tvaCurrentZone = 1;
     this.nearTvaSwitch = undefined;
-    this.tvaClockHands = [];
-    this.tvaMonitors = [];
+    this.tvaZoneBgs = undefined;
     this.tvaAmbientEmitter = undefined;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
@@ -228,8 +226,7 @@ export class GameScene extends Phaser.Scene {
       this.tutorialBarrierCollider = undefined;
       this.tvaAmbientEmitter?.destroy();
       this.tvaAmbientEmitter = undefined;
-      this.tvaClockHands = [];
-      this.tvaMonitors = [];
+      this.tvaZoneBgs = undefined;
       this.tvaPortal = undefined;
       this.tvaMission = undefined;
       this.nearTvaSwitch = undefined;
@@ -611,89 +608,67 @@ export class GameScene extends Phaser.Scene {
   /* ---------------------------------------- tva: the temporal facility 4 */
 
   private createTvaBackground(widthPx: number): void {
-    // Parallax Layer 1 (0.08): Dark metallic facility walls, tall windows & amber skyline
-    const farGfx = this.add.graphics().setScrollFactor(0.08).setDepth(DEPTH.background + 1);
-    const farSpan = widthPx * 0.16 + GAME.WIDTH + 240;
-    farGfx.fillStyle(0x1f1d24, 1);
-    farGfx.fillRect(-40, 0, farSpan + 80, GAME.HEIGHT);
-    for (let x = 20; x < farSpan; x += 220) {
-      farGfx.fillStyle(0x2d2424, 0.9);
-      farGfx.fillRect(x, 60, 140, 290);
-      farGfx.fillStyle(0xf28c28, 0.14);
-      farGfx.fillRect(x + 12, 74, 116, 220);
-      // Distant TVA tower silhouette inside frosted window
-      farGfx.fillStyle(0x39241f, 0.8);
-      farGfx.fillRect(x + 28, 175, 22, 119);
-      farGfx.fillRect(x + 62, 145, 28, 149);
-      farGfx.fillRect(x + 98, 195, 18, 99);
-    }
-
-    // Parallax Layer 2 (0.24): Giant animated analog clocks, office bays & CRT monitors
-    const midSpan = widthPx * 0.34 + GAME.WIDTH + 240;
-    const officeGfx = this.add.graphics().setScrollFactor(0.24).setDepth(DEPTH.hills - 1);
-    for (let x = 0; x < midSpan; x += 320) {
-      officeGfx.fillStyle(0x282124, 0.92);
-      officeGfx.fillRect(x, 82, 240, GAME.HEIGHT - 82);
-      officeGfx.fillStyle(0x39241f, 0.9);
-      officeGfx.fillRect(x + 12, 92, 216, 14);
-      // Office mezzanine railing
-      officeGfx.fillStyle(0x55515a, 0.9);
-      officeGfx.fillRect(x, 316, 260, 8);
-    }
-
-    for (let x = 180; x < midSpan; x += 380) {
-      this.add.image(x, 195, TEX.tvaClock).setScrollFactor(0.24).setDepth(DEPTH.hills);
-      const hour = this.add
-        .rectangle(x, 195, 4, 34, 0xffb347)
-        .setOrigin(0.5, 0.88)
-        .setScrollFactor(0.24)
-        .setDepth(DEPTH.hills + 1);
-      const minute = this.add
-        .rectangle(x, 195, 2.5, 52, 0xf28c28)
-        .setOrigin(0.5, 0.9)
-        .setScrollFactor(0.24)
-        .setDepth(DEPTH.hills + 1);
-      hour.rotation = (x % 7) * 0.7;
-      minute.rotation = (x % 11) * 0.5;
+    // Parallax Layer 1: Bespoke Zone Artwork (Reception, Security/Escape, Control Room)
+    const makeZoneBg = (key: string, alpha: number) =>
       this.add
-        .circle(x, 195, 5, 0xffb347)
-        .setScrollFactor(0.24)
-        .setDepth(DEPTH.hills + 2);
-      this.tvaClockHands.push({ minute, hour, speed: 0.42 });
+        .image(0, 0, key)
+        .setOrigin(0)
+        .setDisplaySize(1040, GAME.HEIGHT)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.background + 1)
+        .setAlpha(alpha);
 
-      const monitor = this.add
-        .image(x + 165, 294, TEX.tvaMonitor)
+    this.tvaZoneBgs = {
+      reception: makeZoneBg(TEX.tvaBgReception, 1),
+      security: makeZoneBg(TEX.tvaBgSecurity, 0),
+      control: makeZoneBg(TEX.tvaBgControl, 0),
+    };
+
+    // Soft charcoal scrim ensures foreground orange decks, lasers, crystals, and hero pop cleanly
+    this.add
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x100d12, 0.34)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.background + 2);
+
+    // Parallax Layer 2: Upper facility gear assemblies scrolling slower than terrain
+    const midSpan = widthPx * 0.32 + GAME.WIDTH;
+    for (let x = 160; x < midSpan; x += 360) {
+      this.add
+        .image(x, 108, TEX.tvaGears)
+        .setAlpha(0.45)
         .setScrollFactor(0.24)
         .setDepth(DEPTH.hills);
-      this.tvaMonitors.push(monitor);
     }
 
-    // Parallax Layer 3 (0.45): Glowing orange fluorescent light pillars, ducts, banners & motes
-    const nearSpan = widthPx * 0.55 + GAME.WIDTH + 240;
-    const nearGfx = this.add.graphics().setScrollFactor(0.45).setDepth(DEPTH.clouds - 2);
-    nearGfx.fillStyle(0x2c2830, 0.85);
-    nearGfx.fillRect(-40, 56, nearSpan + 80, 18);
-
-    for (let x = 90; x < nearSpan; x += 260) {
-      this.add
-        .image(x, 270, TEX.tvaLightPillar)
-        .setAlpha(0.55)
-        .setScrollFactor(0.45)
-        .setDepth(DEPTH.clouds - 1);
-    }
-
+    // Parallax Layer 3: Subtle glowing amber ambient particles across viewport
     this.tvaAmbientEmitter = this.add.particles(GAME.WIDTH / 2, GAME.HEIGHT / 2, TEX.particle, {
       x: { min: -GAME.WIDTH / 2, max: GAME.WIDTH / 2 },
       y: { min: -GAME.HEIGHT / 2 + 64, max: GAME.HEIGHT / 2 - 32 },
       speedY: { min: -16, max: -5 },
       speedX: { min: -6, max: 6 },
       lifespan: 2600,
-      frequency: 140,
+      frequency: 145,
       scale: { start: 0.55, end: 0 },
-      alpha: { start: 0.5, end: 0 },
+      alpha: { start: 0.48, end: 0 },
       tint: [TVA_COLORS.primaryOrange, TVA_COLORS.brightAmber],
     });
     this.tvaAmbientEmitter.setScrollFactor(0).setDepth(DEPTH.clouds + 1);
+  }
+
+  private updateTvaBackdrop(zone: TvaZoneId, animate: boolean): void {
+    if (!this.tvaZoneBgs) return;
+    const targetKey = zone === 1 ? 'reception' : zone === 3 ? 'control' : 'security';
+    (['reception', 'security', 'control'] as const).forEach((k) => {
+      const bg = this.tvaZoneBgs![k];
+      const nextAlpha = k === targetKey ? 1 : 0;
+      if (animate) {
+        this.tweens.killTweensOf(bg);
+        this.tweens.add({ targets: bg, alpha: nextAlpha, duration: 300, ease: 'Sine.easeInOut' });
+      } else {
+        bg.setAlpha(nextAlpha);
+      }
+    });
   }
 
   private setupTvaLevel(): void {
@@ -711,28 +686,22 @@ export class GameScene extends Phaser.Scene {
     const mission = this.tvaMission;
     if (!mission) return;
 
-    const dtSec = Math.min(delta, 40) / 1000;
     this.tvaElapsedMs += delta;
 
-    // 1. Animate analog facility clocks + crisp 1 Hz escapement tick
-    for (const clock of this.tvaClockHands) {
-      clock.minute.rotation += clock.speed * dtSec;
-      clock.hour.rotation += (clock.speed / 12) * dtSec;
-    }
+    // 1. Subtle 1 Hz mechanical facility clock tick & gentle Layer 1 horizontal parallax pan
     const tickSec = Math.floor(this.tvaElapsedMs / 1000);
     if (tickSec !== this.tvaLastClockTickSec) {
       this.tvaLastClockTickSec = tickSec;
       soundSynth.playClockTick();
     }
-
-    // 2. Subtle CRT monitor flicker
-    for (let i = 0; i < this.tvaMonitors.length; i++) {
-      const m = this.tvaMonitors[i];
-      if (!m.active) continue;
-      m.setAlpha(0.76 + 0.22 * Math.abs(Math.sin(this.tvaElapsedMs / 190 + i * 1.4)));
+    if (this.tvaZoneBgs) {
+      const panX = Math.max(-80, Math.min(0, -this.cameras.main.scrollX * 0.02));
+      this.tvaZoneBgs.reception.x = panX;
+      this.tvaZoneBgs.security.x = panX;
+      this.tvaZoneBgs.control.x = panX;
     }
 
-    // 3. Sync Temporal Lasers with viewport-proximity audio cues
+    // 2. Sync Temporal Lasers with viewport-proximity audio cues
     const camCenterX = this.cameras.main.scrollX + GAME.WIDTH / 2;
     let warnPlayed = false;
     let firePlayed = false;
@@ -760,11 +729,12 @@ export class GameScene extends Phaser.Scene {
       this.activateTvaSwitch(sw);
     }
 
-    // 5. Zone-entry banners
+    // 5. Zone-entry banners & background crossfade
     const playerCol = Math.floor(this.player.x / this.level.tileSize);
     const zone = tvaZoneForCol(playerCol);
     if (zone !== this.tvaCurrentZone) {
       this.tvaCurrentZone = zone;
+      this.updateTvaBackdrop(zone, true);
       bus.emit('tva:zone', { zone, title: tvaZoneTitle(zone) });
     }
 

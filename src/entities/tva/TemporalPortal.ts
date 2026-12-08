@@ -5,36 +5,31 @@ import type { GameScene } from '@/scenes/GameScene';
 import type { TvaPortalState } from '@/types';
 
 /**
- * 3-state Temporal Exit Portal visual overlaid seamlessly on Level 4's Goal:
- * - LOCKED: dim orange timedoor archway
- * - ACTIVATING: surging energy rings + rising glow
- * - ACTIVE: bright pulsing orange-amber timedoor ready for escape
+ * 3-state Temporal Exit Portal skinned with Locked / Swirling Active Timedoor
+ * artwork sliced from tva_props_sheet.png:
+ * - LOCKED: unpowered Timedoor ring
+ * - ACTIVATING: surging purple-amber glow flare
+ * - ACTIVE: bright swirling orange temporal portal ready for escape
  */
 export class TemporalPortal extends Phaser.GameObjects.Container {
-  private readonly frame: Phaser.GameObjects.Image;
-  private readonly coreRect: Phaser.GameObjects.Rectangle;
-  private readonly vortexOuter: Phaser.GameObjects.Arc;
-  private readonly vortexInner: Phaser.GameObjects.Arc;
+  private readonly portalImage: Phaser.GameObjects.Image;
+  private readonly glowHalo: Phaser.GameObjects.Arc;
   private readonly badge: Phaser.GameObjects.Text;
   private portalState: TvaPortalState = 'LOCKED';
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y + GAME.TILE_SIZE / 2);
 
-    this.frame = scene.add.image(0, 0, TEX.tvaPortal).setOrigin(0.5, 1);
-    this.coreRect = scene.add
-      .rectangle(0, -37, 26, 70, 0xf28c28, 0.14)
-      .setOrigin(0.5);
+    this.glowHalo = scene.add
+      .circle(0, -48, 52, 0xf28c28, 0.1)
+      .setStrokeStyle(2, 0xf28c28, 0.3);
 
-    this.vortexOuter = scene.add
-      .circle(0, -40, 14, 0xffb347, 0.1)
-      .setStrokeStyle(2, 0xf28c28, 0.35);
-
-    this.vortexInner = scene.add
-      .circle(0, -40, 7, 0xfff3d6, 0.08);
+    this.portalImage = scene.add
+      .image(0, 0, TEX.tvaPortalLocked)
+      .setOrigin(0.5, 1);
 
     this.badge = scene.add
-      .text(0, -104, 'TIMEDOOR: LOCKED', {
+      .text(0, -108, 'TIMEDOOR: LOCKED', {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         fontStyle: 'bold',
@@ -44,50 +39,42 @@ export class TemporalPortal extends Phaser.GameObjects.Container {
       })
       .setOrigin(0.5, 1);
 
-    this.add([this.coreRect, this.frame, this.vortexOuter, this.vortexInner, this.badge]);
+    this.add([this.glowHalo, this.portalImage, this.badge]);
     this.setDepth(DEPTH.items);
     scene.add.existing(this);
 
-    this.applyState('LOCKED', 0);
+    this.applyState('LOCKED');
   }
 
   updateVisuals(state: TvaPortalState, elapsedMs: number): void {
     if (state !== this.portalState) {
-      this.applyState(state, elapsedMs);
+      this.applyState(state);
     }
 
     if (state === 'ACTIVATING') {
-      const surge = 1 + 0.4 * Math.abs(Math.sin(elapsedMs / 55));
-      this.vortexOuter.setScale(surge);
-      this.vortexInner.setScale(surge * 1.15);
-      this.coreRect.setFillStyle(0xffb347, 0.55 + 0.3 * Math.sin(elapsedMs / 40));
+      const surge = 1 + 0.35 * Math.abs(Math.sin(elapsedMs / 55));
+      this.glowHalo.setScale(surge);
+      this.portalImage.setAlpha(0.7 + 0.3 * Math.sin(elapsedMs / 45));
     } else if (state === 'ACTIVE') {
-      const pulse = 1 + 0.12 * Math.sin(elapsedMs / 140);
-      this.vortexOuter.setScale(pulse);
-      this.vortexInner.setScale(1 + 0.18 * Math.cos(elapsedMs / 110));
-      this.coreRect.setFillStyle(0xffb347, 0.72 + 0.16 * Math.sin(elapsedMs / 120));
+      this.glowHalo.setScale(1 + 0.1 * Math.sin(elapsedMs / 150));
+      this.portalImage.setAlpha(0.95 + 0.05 * Math.sin(elapsedMs / 120));
     }
   }
 
-  private applyState(state: TvaPortalState, _elapsedMs: number): void {
+  private applyState(state: TvaPortalState): void {
     this.portalState = state;
 
     if (state === 'LOCKED') {
-      this.frame.setTint(0x9b6642);
-      this.coreRect.setFillStyle(0xf28c28, 0.14);
-      this.vortexOuter.setFillStyle(0xf28c28, 0.08).setStrokeStyle(2, 0xf28c28, 0.35);
-      this.vortexInner.setFillStyle(0xffe0a8, 0.06);
+      this.portalImage.setTexture(TEX.tvaPortalLocked).setAlpha(0.92);
+      this.glowHalo.setFillStyle(0xf28c28, 0.08).setStrokeStyle(1.5, 0xf28c28, 0.25);
       this.badge.setText('TIMEDOOR: LOCKED').setColor('#ffb347');
     } else if (state === 'ACTIVATING') {
-      this.frame.clearTint();
-      this.vortexOuter.setFillStyle(0xffb347, 0.45).setStrokeStyle(3, 0xa855f7, 0.9);
-      this.vortexInner.setFillStyle(0xffffff, 0.75);
+      this.portalImage.setTexture(TEX.tvaPortalActive);
+      this.glowHalo.setFillStyle(0xa855f7, 0.35).setStrokeStyle(3, 0xffb347, 0.9);
       this.badge.setText('TIMEDOOR: SURGING...').setColor('#e9d5ff');
     } else {
-      this.frame.clearTint();
-      this.coreRect.setFillStyle(0xffb347, 0.78);
-      this.vortexOuter.setFillStyle(0xffb347, 0.5).setStrokeStyle(2.5, 0xfff3d6, 0.95);
-      this.vortexInner.setFillStyle(0xffffff, 0.92);
+      this.portalImage.setTexture(TEX.tvaPortalActive).setAlpha(1);
+      this.glowHalo.setFillStyle(0xffb347, 0.28).setStrokeStyle(2.5, 0xfff3d6, 0.85);
       this.badge.setText('TIMEDOOR: ACTIVE').setColor('#b7f0c8');
     }
   }

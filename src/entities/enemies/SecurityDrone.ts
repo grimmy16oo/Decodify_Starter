@@ -37,8 +37,8 @@ export class SecurityDrone extends Enemy {
 
     scene.groups.enemies.add(this);
     this.body.setAllowGravity(false);
-    this.body.setSize(22, 20);
-    this.body.setOffset(5, 6);
+    this.body.setSize(30, 24);
+    this.body.setOffset(9, 12);
     this.play('tva-drone-hover');
   }
 
@@ -54,7 +54,7 @@ export class SecurityDrone extends Enemy {
 
     this.setVelocityX(this.dir * this.speed * this.timeScale);
     this.setVelocityY(Math.cos(this.phase) * 26);
-    this.setFlipX(this.dir > 0);
+    this.setFlipX(this.dir < 0);
     // Keep vertical hover centered on patrol altitude
     if (Math.abs(this.y - this.baseY) > 14) {
       this.setVelocityY((this.baseY - this.y) * 3);

@@ -54,6 +54,11 @@ export class PreloadScene extends Phaser.Scene {
       ['restorer-sheet-raw', 'restorer_sheet.png'],
       ['gallery-props-v2-raw', 'gallery_props_v2.png'],
       ['gallery-enemies-raw', 'gallery_enemies.png'],
+      [TEX.tvaBgReception, 'tva_bg_reception.jpg'],
+      [TEX.tvaBgSecurity, 'tva_bg_security.jpg'],
+      [TEX.tvaBgControl, 'tva_bg_control.jpg'],
+      [TEX.tvaEnemiesRaw, 'tva_enemies_sheet.png'],
+      [TEX.tvaPropsRaw, 'tva_props_sheet.png'],
     ];
 
     for (const [key, filename] of optionalImages) {

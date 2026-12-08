@@ -201,7 +201,9 @@ export class GameScene extends Phaser.Scene {
 
   private setupCamera(): void {
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
+    const slack = this.level.heightPx - GAME.HEIGHT;
+    const boundsH = slack > 0 && slack <= 8 ? GAME.HEIGHT : Math.max(this.level.heightPx, GAME.HEIGHT);
+    cam.setBounds(0, 0, this.level.widthPx, boundsH);
     cam.startFollow(this.player, true, 0.14, 0.14);
     cam.setDeadzone(150, 90);
     cam.fadeIn(220, 0, 0, 0);

@@ -399,6 +399,10 @@ function drawWalker(ctx: Ctx): void {
     ctx.fillStyle = '#b58bff';
     rounded(ctx, ox + 8, top + 2, 16, 7, 5);
     ctx.fill();
+    ctx.strokeStyle = '#1b1030';
+    ctx.lineWidth = 1;
+    rounded(ctx, ox + 6.5, top + 0.5, 19, h - 1, 7.5);
+    ctx.stroke();
 
     // eyes
     ctx.fillStyle = '#ffffff';

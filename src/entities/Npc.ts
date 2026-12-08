@@ -45,6 +45,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
         color: '#dbe7ff',
       })
       .setOrigin(0.5, 0)
+      .setStroke('#0d1117', 3)
       .setDepth(DEPTH.npcs);
 
     this.once('destroy', () => {

@@ -39,6 +39,7 @@
       "x": 5,
       "y": 14,
       "name": "Cipher",
+      "texture": "cipher",
       "lines": [
         "Welcome to the Toolkit.",
         "Ride the floating plank across the gap.",

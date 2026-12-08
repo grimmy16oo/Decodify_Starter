@@ -17,6 +17,8 @@ export const TEX = {
   hero: 'hero',
   walker: 'walker',
   npc: 'npc',
+  cipher: 'cipher',
+  ultron: 'ultron',
   coin: 'coin',
   goal: 'goal',
   spring: 'spring',
@@ -460,6 +462,217 @@ function drawNpc(ctx: Ctx): void {
   ctx.fillRect(19, 15, 2, 2);
 }
 
+function drawCipher(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Antenna and glowing green signal orb.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(15, 5, 3, 5);
+  ctx.fillRect(13, 1, 7, 6);
+  ctx.fillStyle = '#7e9638';
+  ctx.fillRect(14, 2, 5, 4);
+  ctx.fillStyle = '#c9ee46';
+  ctx.fillRect(14, 2, 4, 3);
+  ctx.fillStyle = '#f7ffd0';
+  ctx.fillRect(14, 2, 2, 2);
+
+  // Raised arm and waving glove.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(23, 14, 4, 7);
+  ctx.fillRect(25, 10, 4, 6);
+  ctx.fillRect(26, 6, 3, 6);
+  ctx.fillRect(24, 5, 3, 4);
+  ctx.fillRect(28, 7, 3, 5);
+  ctx.fillRect(29, 10, 2, 4);
+  ctx.fillStyle = '#358bd2';
+  ctx.fillRect(24, 15, 3, 5);
+  ctx.fillStyle = '#fff9ed';
+  ctx.fillRect(25, 7, 3, 6);
+  ctx.fillRect(27, 5, 2, 7);
+  ctx.fillRect(29, 8, 2, 5);
+  ctx.fillRect(25, 12, 5, 3);
+
+  // Other arm holding a small green stylus.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(3, 19, 6, 4);
+  ctx.fillRect(1, 22, 6, 4);
+  ctx.fillStyle = '#358bd2';
+  ctx.fillRect(5, 19, 4, 4);
+  ctx.fillStyle = '#fff9ed';
+  ctx.fillRect(2, 22, 5, 4);
+  ctx.fillStyle = '#77ad36';
+  ctx.fillRect(0, 25, 3, 3);
+  ctx.fillRect(4, 27, 4, 2);
+
+  // Stepped blue monitor shell, bezel, and lower casing.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(10, 8, 13, 2);
+  ctx.fillRect(7, 10, 19, 2);
+  ctx.fillRect(5, 12, 23, 12);
+  ctx.fillRect(7, 24, 20, 3);
+  ctx.fillRect(10, 27, 14, 1);
+  ctx.fillStyle = '#2674bf';
+  ctx.fillRect(10, 9, 13, 2);
+  ctx.fillRect(8, 11, 17, 2);
+  ctx.fillRect(6, 13, 21, 10);
+  ctx.fillRect(8, 23, 17, 3);
+  ctx.fillRect(11, 26, 12, 1);
+  ctx.fillStyle = '#55b8f3';
+  ctx.fillRect(10, 10, 12, 1);
+  ctx.fillRect(8, 12, 15, 1);
+  ctx.fillRect(7, 13, 2, 8);
+  ctx.fillRect(10, 23, 11, 1);
+  ctx.fillStyle = '#3262a4';
+  ctx.fillRect(23, 13, 3, 9);
+  ctx.fillRect(21, 23, 3, 2);
+
+  // Bring the waving glove over the monitor frame.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(27, 5, 3, 8);
+  ctx.fillRect(25, 7, 3, 7);
+  ctx.fillRect(29, 8, 2, 6);
+  ctx.fillRect(26, 12, 5, 4);
+  ctx.fillStyle = '#fff9ed';
+  ctx.fillRect(28, 6, 1, 6);
+  ctx.fillRect(26, 8, 1, 4);
+  ctx.fillRect(30, 9, 1, 4);
+  ctx.fillRect(27, 13, 3, 2);
+
+  // Warm screen, bright eyes, and a happy open smile.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(10, 14, 13, 8);
+  ctx.fillStyle = '#f9d7a5';
+  ctx.fillRect(11, 15, 11, 6);
+  ctx.fillStyle = '#fff0d3';
+  ctx.fillRect(12, 15, 9, 4);
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(13, 16, 2, 4);
+  ctx.fillRect(19, 16, 2, 4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(13, 16, 1, 2);
+  ctx.fillRect(19, 16, 1, 2);
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(15, 20, 5, 1);
+  ctx.fillRect(16, 21, 3, 1);
+  ctx.fillStyle = '#f18a8a';
+  ctx.fillRect(16, 20, 3, 1);
+
+  // Small boots with white soles.
+  ctx.fillStyle = '#17264f';
+  ctx.fillRect(10, 27, 5, 4);
+  ctx.fillRect(20, 27, 5, 4);
+  ctx.fillStyle = '#358bd2';
+  ctx.fillRect(11, 27, 3, 2);
+  ctx.fillRect(21, 27, 3, 2);
+  ctx.fillStyle = '#fff9ed';
+  ctx.fillRect(10, 30, 5, 1);
+  ctx.fillRect(20, 30, 5, 1);
+}
+
+function drawUltron(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Red cape behind the armored body.
+  ctx.fillStyle = '#441c35';
+  ctx.fillRect(5, 15, 5, 10);
+  ctx.fillRect(3, 18, 5, 8);
+  ctx.fillRect(5, 25, 3, 3);
+  ctx.fillStyle = '#bd3045';
+  ctx.fillRect(6, 16, 3, 8);
+  ctx.fillRect(4, 19, 3, 6);
+  ctx.fillRect(6, 25, 2, 2);
+
+  // Raised left arm and the coin held aloft on the right.
+  ctx.fillStyle = '#20243a';
+  ctx.fillRect(4, 11, 5, 7);
+  ctx.fillRect(2, 8, 4, 6);
+  ctx.fillRect(23, 14, 5, 5);
+  ctx.fillRect(25, 11, 4, 5);
+  ctx.fillRect(25, 7, 7, 7);
+  ctx.fillStyle = '#8493a3';
+  ctx.fillRect(5, 12, 3, 5);
+  ctx.fillRect(3, 9, 2, 4);
+  ctx.fillRect(24, 15, 3, 3);
+  ctx.fillRect(26, 12, 2, 3);
+
+  // Gold coin, outlined in warm brown with a bright center.
+  ctx.fillStyle = '#a94e1e';
+  ctx.fillRect(26, 6, 5, 8);
+  ctx.fillRect(25, 8, 7, 4);
+  ctx.fillStyle = '#f5a623';
+  ctx.fillRect(27, 7, 3, 6);
+  ctx.fillRect(26, 9, 5, 3);
+  ctx.fillStyle = '#fff17a';
+  ctx.fillRect(27, 8, 2, 4);
+  ctx.fillRect(27, 8, 1, 2);
+
+  // Stepped steel helmet and faceplate.
+  ctx.fillStyle = '#20243a';
+  ctx.fillRect(11, 2, 10, 2);
+  ctx.fillRect(8, 4, 16, 2);
+  ctx.fillRect(6, 6, 20, 11);
+  ctx.fillRect(8, 17, 16, 2);
+  ctx.fillStyle = '#788693';
+  ctx.fillRect(11, 3, 10, 2);
+  ctx.fillRect(9, 5, 14, 2);
+  ctx.fillRect(7, 7, 18, 9);
+  ctx.fillRect(9, 16, 14, 2);
+  ctx.fillStyle = '#c0cbd0';
+  ctx.fillRect(11, 4, 9, 2);
+  ctx.fillRect(9, 6, 13, 2);
+  ctx.fillRect(8, 8, 6, 6);
+  ctx.fillRect(16, 8, 8, 6);
+  ctx.fillStyle = '#edf4ef';
+  ctx.fillRect(10, 6, 5, 2);
+  ctx.fillRect(9, 8, 2, 4);
+  ctx.fillRect(15, 5, 2, 6);
+
+  // Glowing red eyes and a thin red mouth slit.
+  ctx.fillStyle = '#691f39';
+  ctx.fillRect(9, 10, 6, 5);
+  ctx.fillRect(17, 10, 6, 5);
+  ctx.fillStyle = '#f0444d';
+  ctx.fillRect(10, 11, 4, 3);
+  ctx.fillRect(18, 11, 4, 3);
+  ctx.fillStyle = '#ffd1a1';
+  ctx.fillRect(11, 11, 2, 2);
+  ctx.fillRect(19, 11, 2, 2);
+  ctx.fillStyle = '#a82843';
+  ctx.fillRect(13, 16, 6, 1);
+
+  // Segmented chest armor, red trim, and a small amber core.
+  ctx.fillStyle = '#20243a';
+  ctx.fillRect(9, 19, 14, 10);
+  ctx.fillRect(11, 29, 4, 2);
+  ctx.fillRect(19, 29, 4, 2);
+  ctx.fillStyle = '#7d8994';
+  ctx.fillRect(10, 20, 12, 7);
+  ctx.fillRect(12, 27, 8, 2);
+  ctx.fillStyle = '#c3cdd0';
+  ctx.fillRect(11, 20, 10, 3);
+  ctx.fillRect(12, 24, 8, 2);
+  ctx.fillStyle = '#c33249';
+  ctx.fillRect(9, 19, 2, 7);
+  ctx.fillRect(21, 19, 2, 7);
+  ctx.fillRect(12, 28, 2, 2);
+  ctx.fillRect(20, 28, 2, 2);
+  ctx.fillStyle = '#a94e1e';
+  ctx.fillRect(14, 21, 4, 5);
+  ctx.fillStyle = '#fff17a';
+  ctx.fillRect(15, 22, 2, 3);
+
+  // Steel boots and tiny red thruster sparks.
+  ctx.fillStyle = '#20243a';
+  ctx.fillRect(10, 29, 6, 2);
+  ctx.fillRect(18, 29, 6, 2);
+  ctx.fillStyle = '#c0cbd0';
+  ctx.fillRect(11, 29, 4, 1);
+  ctx.fillRect(19, 29, 4, 1);
+  ctx.fillStyle = '#f0444d';
+  ctx.fillRect(11, 31, 3, 1);
+  ctx.fillRect(20, 31, 3, 1);
+}
+
 function drawWalker(ctx: Ctx): void {
   // two 32×32 frames side by side
   ctx.clearRect(0, 0, 64, 32);
@@ -633,6 +846,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
+  makeCanvas(scene, TEX.cipher, 32, 32, drawCipher);
+  makeCanvas(scene, TEX.ultron, 32, 32, drawUltron);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);

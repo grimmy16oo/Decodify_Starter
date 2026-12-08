@@ -38,7 +38,8 @@
       "type": "npc.keeper",
       "x": 4,
       "y": 14,
-      "name": "Bit",
+      "name": "Ultron",
+      "texture": "ultron",
       "lines": [
         "Welcome to Meadow Sector! Move with A / D or arrows, jump with Space, and reach the east flag.",
         "Follow the coin arcs over pits, stomp walkers from above, and check high above the mid-level platform!"

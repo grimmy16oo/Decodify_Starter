@@ -21,13 +21,9 @@ export class Button extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, label: string, options: ButtonOptions) {
     super(scene, x, y);
 
-    const width = options.width ?? 240;
     const height = options.height ?? 46;
     this.normal = options.primary ? 0x2f9e6b : 0x2b3442;
     this.hover = options.primary ? 0x37bf80 : 0x3a465a;
-
-    this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(2, 0x000000, 0.18);
 
     this.labelText = scene.add
       .text(0, 0, label, {
@@ -36,6 +32,11 @@ export class Button extends Phaser.GameObjects.Container {
         color: '#f4f8ff',
       })
       .setOrigin(0.5);
+
+    const width = options.width ?? Math.max(240, this.labelText.width + 48);
+
+    this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
+    this.bg.setStrokeStyle(2, 0x000000, 0.18);
 
     this.add([this.bg, this.labelText]);
     this.setSize(width, height);

@@ -5,7 +5,7 @@
   "theme": "tva",
   "playerStart": {
     "x": 3,
-    "y": 13
+    "y": 14
   },
   "legend": {
     "#": "solid",
@@ -13,7 +13,6 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Collect 3 Time Crystals and press [E] on both TVA Switches to open the Temporal Exit Portal!",
   "map": [
     "####################################################################################################################################################",
     "#..................................................................................................................................................#",
@@ -35,14 +34,14 @@
   ],
   "objects": [
     {
-      "type": "coin",
-      "x": 11,
-      "y": 12
-    },
-    {
-      "type": "coin",
-      "x": 12,
-      "y": 12
+      "type": "npc.keeper",
+      "x": 5,
+      "y": 14,
+      "name": "Miss Minute",
+      "announceOnSpawn": true,
+      "lines": [
+        "Recover 3 Time Crystals and press E at both switches. Dash with Shift or X when lasers power down."
+      ]
     },
     {
       "type": "coin",

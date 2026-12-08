@@ -56,15 +56,17 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** (with an interactive 3-step movement practice guide) and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **level-3 "The Living Gallery"**: Multi-dimension museum hub with Starlit Canvas & Golden Autumn painting realms and canvas piece restoration.
+- **1-1 "First Steps"** (with an interactive 3-step movement practice guide and Ultron's silver armor sprite) and **1-2 "The Toolkit"** with Cipher's custom blue CRT mascot, plus `_template.json` for new levels.
+- **level-3 "The Living Gallery"**: Multi-dimension museum hub with Starlit Canvas & Golden Autumn painting realms, Orion's gallery-themed guidance, and canvas piece restoration.
 - **level-4 "TVA: The Temporal Facility"**: Retro-futuristic 4-zone TVA gauntlet (`TVA Reception`, `Temporal Security`, `Time Control Room`, `Temporal Escape`) featuring:
   - 4-layer procedural pixel-art parallax facility (metallic architecture, animated analog clocks, flickering CRT monitors, fluorescent orange light pillars, ambient motes).
   - **Time Crystals (3)** & **TVA Control Switches (2)** wired to moving platforms and the 3-state **Temporal Exit Portal** (`Locked -> Activating -> Active`).
   - Timed **Temporal Laser Scanners** (`WARNING -> ACTIVE -> INACTIVE` cycle with invulnerability frames on hit) and patrolling **Security Drones**.
   - Dedicated HUD objective strip (`TIME CRYSTALS: 0/3`, `SWITCHES: 0/2`, persistent Zone indicator, dynamic objectives, sector gateways) and Web Audio procedural SFX (`SoundSynth.ts`).
   - Zone checkpoint respawns preserve crystal & switch progress (`Zone 2 -> Zone 1`, `Zone 3 -> Zone 2`, `Zone 4 -> Zone 3`).
+  - Miss Minute appears beside the safe start and gives a one-time briefing on level load: collect the Time Crystals, activate switches with `E`, and dash with `Shift` / `X` when lasers power down. The spawn begins grounded, with the two nearest opening coins removed for a clearer first approach.
 - **Procedural canvas art** in `src/core/textures.ts`, `src/core/galleryTextures.ts`, and `src/core/tvaTextures.ts`.
+- **Asset credit:** Ultron’s silver armor, the orange pixel mascot used by Bit and Miss Minute, and Cipher's blue monitor-bot sprite are drawn procedurally in `src/core/textures.ts` based on user-provided Gemini-generated reference images (Google Gemini).
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).

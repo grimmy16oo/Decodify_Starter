@@ -13,8 +13,8 @@ export class Walker extends Enemy {
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, TEX.walker, 0);
-    this.body.setSize(24, 26);
-    this.body.setOffset(4, 6);
+    this.body.setSize(20, 20);
+    this.body.setOffset(6, 11);
     this.speed = 62;
     this.play('walker-walk');
     scene.groups.enemies.add(this);
@@ -24,9 +24,10 @@ export class Walker extends Enemy {
     if (this.body.blocked.left) this.dir = 1;
     if (this.body.blocked.right) this.dir = -1;
 
-    // Look one body-width ahead, at foot level. No floor there? Turn around.
+    // Look one body-width ahead, at foot level. Only reverse at ledges while grounded.
     const level = (this.scene as GameScene).level;
-    if (level) {
+    const grounded = this.body.blocked.down || this.body.touching.down;
+    if (level && grounded) {
       const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
       const footY = this.body.bottom + 4;
       if (!level.isSolidAt(aheadX, footY)) this.dir *= -1;

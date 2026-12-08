@@ -67,6 +67,10 @@ export class GameScene extends Phaser.Scene {
     super(SCENES.GAME);
   }
 
+  get canPause(): boolean {
+    return !this.finished && !this.dying;
+  }
+
   create(data: GameSceneData): void {
     const levelId = data.levelId ?? gameState.currentLevelId;
     const def = getLevel(levelId);
@@ -131,7 +135,10 @@ export class GameScene extends Phaser.Scene {
 
     this.bindKeys();
 
+    this.events.on('postupdate', this.onPostUpdate, this);
+
     this.events.once('shutdown', () => {
+      this.events.off('postupdate', this.onPostUpdate, this);
       this.hitstopRemaining = 0;
       this.guideState = undefined;
       this.tutorialBarrier = undefined;
@@ -164,9 +171,30 @@ export class GameScene extends Phaser.Scene {
     if (!this.player.isDashing) {
       this.carryRiders();
     }
+    this.clampPlayerToLevel();
     this.updateMovementGuide(delta);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+  }
+
+  private onPostUpdate = (): void => {
+    if (!this.level || !this.player || this.finished || this.dying) return;
+    this.clampPlayerToLevel();
+  };
+
+  private clampPlayerToLevel(): void {
+    const margin = 14;
+    const maxX = this.level.widthPx - margin;
+
+    if (this.player.x < margin) {
+      this.player.x = margin;
+      this.player.body.updateFromGameObject();
+      this.player.body.setVelocityX(Math.max(0, this.player.body.velocity.x));
+    } else if (this.player.x > maxX) {
+      this.player.x = maxX;
+      this.player.body.updateFromGameObject();
+      this.player.body.setVelocityX(Math.min(0, this.player.body.velocity.x));
+    }
   }
 
   /* ------------------------------------------------------------- setup */
@@ -259,12 +287,6 @@ export class GameScene extends Phaser.Scene {
   private updateMovementGuide(delta: number): void {
     if (!this.guideState || this.guideState.isDone) return;
 
-    // Keep players safely on the spawn ledge while practicing Step 1 (left).
-    if (this.player.x < 16) {
-      this.player.x = 16;
-      if (this.player.body.velocity.x < 0) this.player.body.setVelocityX(0);
-    }
-
     const res = this.guideState.update({
       x: this.player.x,
       vy: this.player.body.velocity.y,
@@ -348,7 +370,7 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.alive || this.dying || this.finished) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const stomping = player.body.velocity.y >= 0 && player.body.bottom <= enemy.body.top + 18;
 
     if (stomping) {
       enemy.kill();
@@ -468,7 +490,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private pauseGame(): void {
-    if (this.finished || this.dying) return;
+    if (!this.canPause) return;
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }

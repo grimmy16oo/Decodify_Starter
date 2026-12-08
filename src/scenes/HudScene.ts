@@ -6,6 +6,7 @@ import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { MovementGuideOverlay } from '@/ui/MovementGuideOverlay';
 import { TouchControls } from '@/ui/TouchControls';
+import type { GameScene } from '@/scenes/GameScene';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -237,7 +238,9 @@ export class HudScene extends Phaser.Scene {
   }
 
   private pauseGame(): void {
-    if (this.scene.isPaused(SCENES.GAME)) return;
+    if (this.scene.isPaused(SCENES.GAME) || !this.scene.isActive(SCENES.GAME)) return;
+    const game = this.scene.get(SCENES.GAME) as GameScene | undefined;
+    if (!game?.canPause) return;
     this.scene.pause(SCENES.GAME);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelId });
   }

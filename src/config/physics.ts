@@ -28,6 +28,8 @@ export const TUNING = {
 
   /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
   jumpVelocity: 650,
+  /** Double-jump power as a fraction of normal jump velocity. */
+  doubleJumpRatio: 0.88,
   /** Multiply upward velocity by this when jump is released early. */
   jumpCut: 0.45,
   /** Grace period after leaving a ledge where a jump still works, ms. */
@@ -84,6 +86,13 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
     min: 200,
     max: 1100,
     note: 'higher = taller jump',
+  },
+  doubleJumpRatio: {
+    label: 'double jump ratio',
+    step: 0.02,
+    min: 0.5,
+    max: 1,
+    note: 'fraction of normal jump power',
   },
   jumpCut: { label: 'jump cut', step: 0.05, min: 0.1, max: 1 },
   coyoteMs: { label: 'coyote time (ms)', step: 10, min: 0, max: 300 },

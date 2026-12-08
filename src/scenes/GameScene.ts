@@ -685,11 +685,10 @@ export class GameScene extends Phaser.Scene {
         .setDepth(DEPTH.hills);
     }
 
-    // Physical World Sector Dividers & Overhead Neon Signs at each Zone entry
-    this.createTvaSectorGate(3, 'SECTOR 01 · TVA RECEPTION', '#ffb347', 0xf28c28, '');
-    this.createTvaSectorGate(35, 'SECTOR 02 · TEMPORAL SECURITY', '#ff8a8a', 0xff3434, 'CHECKPOINT: ZONE 1');
-    this.createTvaSectorGate(74, 'SECTOR 03 · TIME CONTROL ROOM', '#ffe57f', 0xffb347, 'CHECKPOINT: ZONE 2');
-    this.createTvaSectorGate(111, 'SECTOR 04 · TEMPORAL ESCAPE', '#e9d5ff', 0xa855f7, 'CHECKPOINT: ZONE 3');
+    // Physical World Sector Dividers at each Zone entry
+    this.createTvaSectorDivider(35, 0xff3434);
+    this.createTvaSectorDivider(74, 0xffb347);
+    this.createTvaSectorDivider(111, 0xa855f7);
 
     // Parallax Layer 3: Subtle glowing amber ambient particles across viewport
     this.tvaAmbientEmitter = this.add.particles(GAME.WIDTH / 2, GAME.HEIGHT / 2, TEX.particle, {
@@ -706,47 +705,14 @@ export class GameScene extends Phaser.Scene {
     this.tvaAmbientEmitter.setScrollFactor(0).setDepth(DEPTH.clouds + 1);
   }
 
-  private createTvaSectorGate(
-    col: number,
-    label: string,
-    textColor: string,
-    beamColor: number,
-    subLabel: string,
-  ): void {
+  private createTvaSectorDivider(col: number, beamColor: number): void {
     const x = col * GAME.TILE_SIZE;
-    if (col > 10) {
-      this.add
-        .rectangle(x, 260, 5, 420, beamColor, 0.28)
-        .setDepth(DEPTH.tiles - 1);
-      this.add
-        .rectangle(x, 260, 18, 420, beamColor, 0.07)
-        .setDepth(DEPTH.tiles - 2);
-    }
-
     this.add
-      .text(x + 12, 136, label, {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: textColor,
-        backgroundColor: '#0e0c12dd',
-        padding: { x: 8, y: 4 },
-      })
-      .setOrigin(0, 0)
-      .setDepth(DEPTH.npcs);
-
-    if (subLabel) {
-      this.add
-        .text(x + 12, 162, subLabel, {
-          fontFamily: GAME.MONO,
-          fontSize: '10px',
-          color: '#cbd5e1',
-          backgroundColor: '#0e0c12aa',
-          padding: { x: 6, y: 2 },
-        })
-        .setOrigin(0, 0)
-        .setDepth(DEPTH.npcs);
-    }
+      .rectangle(x, 260, 5, 420, beamColor, 0.28)
+      .setDepth(DEPTH.tiles - 1);
+    this.add
+      .rectangle(x, 260, 18, 420, beamColor, 0.07)
+      .setDepth(DEPTH.tiles - 2);
   }
 
   private updateTvaBackdrop(zone: TvaZoneId, animate: boolean): void {
@@ -853,7 +819,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // 4. Refresh switch prompts & handle [E] / W / Up activation
+    // 4. Refresh switch prompts & handle [E] activation
     for (const child of this.groups.tvaSwitches.getChildren()) {
       (child as TvaSwitch).refreshPrompt(time);
     }
@@ -1078,7 +1044,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished && !this.dying) {
-        if (this.levelDef.id === 'level-4') gameState.clearTvaProgress();
+        gameState.restartCurrentLevel();
         this.scene.restart({ levelId: this.levelDef.id });
       }
     });

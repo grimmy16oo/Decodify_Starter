@@ -264,7 +264,6 @@ export class HudScene extends Phaser.Scene {
       bus.on('tva:changed', (payload) => this.applyTvaStatus(payload)),
       bus.on('tva:zone', ({ zone, title }) => {
         this.applyTvaZone(zone, title);
-        this.showToast(title);
       }),
       bus.on('tutorial:step', ({ step, phase, keyActive }) => {
         this.guide?.updateStep(step, phase, keyActive);

@@ -56,6 +56,26 @@ class SoundSynth {
     this.playNoiseBurst(ctx, now, 0.09, 1400, 0.08);
   }
 
+  /** Short low-to-high chirp for the first, grounded jump. */
+  playJump(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 280, 0.08, 0.07, 'square');
+    this.playTone(ctx, now + 0.025, 440, 0.11, 0.055, 'triangle');
+  }
+
+  /** Brighter, higher-pitched pair of notes for the mid-air double jump. */
+  playDoubleJump(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 740, 0.075, 0.065, 'sine');
+    this.playTone(ctx, now + 0.035, 1046.5, 0.12, 0.06, 'triangle');
+  }
+
   /** Punchy digital crunch + glitch shard arpeggio on Corrupted Block shatter. */
   playShatter(): void {
     const ctx = this.ensureContext();

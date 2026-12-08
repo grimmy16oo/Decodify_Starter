@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Talk to Orion, then enter both paintings (E / Up) to recover 4 Canvas Pieces!",
+  "hint": "Talk to Orion, then press E at both paintings to recover 4 Canvas Pieces!",
   "map": [
     "#.....................................##......................................##.......................................#",
     "#.....................................##......................................##.......................................#",

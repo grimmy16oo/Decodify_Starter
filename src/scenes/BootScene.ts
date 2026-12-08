@@ -135,12 +135,25 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(
         centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        438,
+        'A / D or ← →  move      SPACE / W  jump (×2 air)      SHIFT / X  glitch dash',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
           color: '#dbe7ff',
+        },
+      )
+      .setOrigin(0.5);
+
+    this.add
+      .text(
+        centerX,
+        460,
+        'E  interact        R  restart        ESC / P  pause        ~  tuning',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: '#b9c9dd',
         },
       )
       .setOrigin(0.5);

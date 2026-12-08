@@ -70,6 +70,7 @@ If a value feels good locally but wrong on a fresh load, it is still only in
 | `airAccel`       | 1700    | Acceleration while airborne, px/s².                             | More mid-air control.                                                                      |
 | `maxRun`         | 265     | Top horizontal speed, px/s.                                     | Faster movement; levels feel smaller.                                                      |
 | `jumpVelocity`   | 650     | Instant upward speed on jump, px/s.                             | Taller jump.                                                                               |
+| `doubleJumpRatio` | 0.88   | Double-jump speed as a fraction of `jumpVelocity`.              | Stronger second jump; `1` matches the first jump.                                           |
 | `jumpCut`        | 0.45    | Multiplier applied to upward speed when jump is released early. | Smaller multiplier = bigger difference between tap and hold; `1` disables variable height. |
 | `coyoteMs`       | 110     | Grace window to jump after walking off a ledge, ms.             | More forgiving edges.                                                                      |
 | `jumpBufferMs`   | 130     | How early a jump press is remembered before landing, ms.        | More forgiving landings.                                                                   |
@@ -116,6 +117,7 @@ airAccel       1700
 maxRun          265
 jumpVelocity    650
 jumpCut        0.45
+doubleJumpRatio 0.88
 coyoteMs        110
 jumpBufferMs    130
 ```
@@ -131,6 +133,7 @@ airAccel       1500
 maxRun          240
 jumpVelocity    620
 jumpCut        0.35
+doubleJumpRatio 0.88
 coyoteMs        160
 jumpBufferMs    180
 ```
@@ -146,6 +149,7 @@ airAccel       1900
 maxRun          310
 jumpVelocity    780
 jumpCut        0.55
+doubleJumpRatio 0.88
 coyoteMs         80
 jumpBufferMs    100
 ```

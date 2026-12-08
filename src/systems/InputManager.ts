@@ -11,8 +11,7 @@ const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyX'];
-const INTERACT_KEYS = ['KeyE', 'KeyW', 'ArrowUp'];
-const CHRONO_KEYS = ['KeyC'];
+const INTERACT_KEYS = ['KeyE'];
 
 const CAPTURED = new Set([
   ...LEFT_KEYS,
@@ -21,15 +20,13 @@ const CAPTURED = new Set([
   ...JUMP_KEYS,
   ...DASH_KEYS,
   ...INTERACT_KEYS,
-  ...CHRONO_KEYS,
 ]);
 
-class InputManager {
+export class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private dashQueued = false;
   private interactQueued = false;
-  private chronoQueued = false;
   private touch = { left: false, right: false, jump: false, dash: false };
 
   constructor() {
@@ -47,7 +44,6 @@ class InputManager {
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
       if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
       if (INTERACT_KEYS.includes(event.code)) this.interactQueued = true;
-      if (CHRONO_KEYS.includes(event.code)) this.chronoQueued = true;
     }
   };
 
@@ -100,7 +96,7 @@ class InputManager {
   }
 
   /**
-   * Returns true exactly once per interact press (E / W / ArrowUp).
+   * Returns true exactly once per interact press (E).
    */
   consumeInteract(): boolean {
     if (!this.interactQueued) return false;
@@ -120,7 +116,6 @@ class InputManager {
     this.jumpQueued = false;
     this.dashQueued = false;
     this.interactQueued = false;
-    this.chronoQueued = false;
   }
 
   destroy(): void {

@@ -46,6 +46,17 @@ export const TUNING = {
   knockbackX: 210,
   /** Vertical knockback when hit, px/s. */
   knockbackY: 300,
+
+  /** Horizontal speed during Glitch Dash, px/s. */
+  dashSpeed: 560,
+  /** Duration of the Glitch Dash burst, ms. */
+  dashDurationMs: 150,
+  /** Cooldown between Glitch Dashes, ms. */
+  dashCooldownMs: 850,
+  /** Hazard/enemy invulnerability window during Glitch Dash, ms. */
+  dashIFrameMs: 150,
+  /** Upward bounce impulse when shattering a Corrupted Block, px/s. */
+  dashShatterBounce: 210,
 };
 
 export type TuningKey = keyof typeof TUNING;
@@ -82,6 +93,11 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   invulnMs: { label: 'invuln time (ms)', step: 100, min: 0, max: 4000 },
   knockbackX: { label: 'knockback x', step: 10, min: 0, max: 800 },
   knockbackY: { label: 'knockback y', step: 10, min: 0, max: 800 },
+  dashSpeed: { label: 'dash speed', step: 20, min: 300, max: 900 },
+  dashDurationMs: { label: 'dash duration (ms)', step: 10, min: 60, max: 350 },
+  dashCooldownMs: { label: 'dash cooldown (ms)', step: 50, min: 200, max: 2000 },
+  dashIFrameMs: { label: 'dash i-frames (ms)', step: 10, min: 0, max: 350 },
+  dashShatterBounce: { label: 'dash shatter bounce', step: 10, min: 0, max: 500 },
 };
 
 export const TUNING_KEYS = Object.keys(TUNING_META) as TuningKey[];

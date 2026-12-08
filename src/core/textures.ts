@@ -26,6 +26,7 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  corruptedBlock: 'corrupted-block',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -109,6 +110,42 @@ function drawGrassTop(ctx: Ctx): void {
     ctx.fillRect(x, 9, 3, 3);
     ctx.fillRect(x + 1, 12, 1, 2);
   }
+}
+
+function drawCorruptedBlock(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Dark corrupted core
+  ctx.fillStyle = '#180e24';
+  ctx.fillRect(0, 0, 32, 32);
+
+  // Inner fractured pixel blocks
+  ctx.fillStyle = '#2d1846';
+  ctx.fillRect(3, 3, 12, 10);
+  ctx.fillRect(17, 6, 12, 11);
+  ctx.fillRect(4, 18, 14, 11);
+  ctx.fillRect(20, 20, 9, 8);
+
+  // Cyan & magenta glitch scanlines
+  ctx.fillStyle = '#00f5d4';
+  ctx.fillRect(2, 7, 14, 2);
+  ctx.fillRect(14, 22, 16, 2);
+
+  ctx.fillStyle = '#ff2a85';
+  ctx.fillRect(16, 12, 13, 2);
+  ctx.fillRect(3, 26, 11, 2);
+
+  // Glowing digital border
+  ctx.strokeStyle = '#00f5d4';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, 30, 30);
+
+  // Corner magenta accents
+  ctx.fillStyle = '#ff2a85';
+  ctx.fillRect(0, 0, 5, 2);
+  ctx.fillRect(0, 0, 2, 5);
+  ctx.fillRect(27, 30, 5, 2);
+  ctx.fillRect(30, 27, 2, 5);
 }
 
 function drawOneway(ctx: Ctx): void {
@@ -433,6 +470,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.corruptedBlock, 32, 32, drawCorruptedBlock);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);

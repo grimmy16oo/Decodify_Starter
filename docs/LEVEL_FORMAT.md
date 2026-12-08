@@ -92,8 +92,9 @@ Validation rules are enforced by `npm run validate`; see
 | -------- | ------------ | ------------------------------------------ | ----------------- |
 | `solid`  | `#`          | Solid on all sides.                        | Grass-topped dirt |
 | `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
-| `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
-| `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
+| `spike`     | `^`          | No collision; kills on overlap.                      | Spikes            |
+| `spring`    | `S`          | No collision; launches the player upward.            | Bounce pad        |
+| `corrupted` | `C`          | Solid normally; shatters on Glitch Dash.             | Glitch block      |
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
 use `X` for solid and `~` for spikes if that reads better to you.
@@ -134,6 +135,7 @@ passed through untouched — that is how each type gets its own options.
 | Type              | Extra fields        | Behaviour                                            |
 | ----------------- | ------------------- | ---------------------------------------------------- |
 | `coin`            | —                   | Collectible worth 10 points. Bobs.                   |
+| `corrupted.block` | —                   | Solid barrier that shatters when Glitch Dashed into. |
 | `goal`            | —                   | Level exit. **Every level needs exactly one.**       |
 | `enemy.walker`    | —                   | Patrols, turns at walls and ledges. Stomp to defeat. |
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |

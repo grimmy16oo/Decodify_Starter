@@ -7,6 +7,7 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
+import type { CorruptedBlock } from '@/entities/CorruptedBlock';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
@@ -17,6 +18,8 @@ import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
+import { soundSynth } from '@/systems/SoundSynth';
+import { resolveCorruptedBlockHit } from '@/utils/corruptedBlock';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -27,6 +30,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  corruptedBlocks: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -48,6 +52,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  private gameOverScheduled = false;
+  private hitstopRemaining = 0;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -67,6 +73,8 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.gameOverScheduled = false;
+    this.hitstopRemaining = 0;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -83,6 +91,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      corruptedBlocks: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -110,6 +119,7 @@ export class GameScene extends Phaser.Scene {
     this.bindKeys();
 
     this.events.once('shutdown', () => {
+      this.hitstopRemaining = 0;
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -122,10 +132,22 @@ export class GameScene extends Phaser.Scene {
     // Live-tunable gravity.
     this.physics.world.gravity.y = TUNING.gravity;
 
-    if (this.finished || this.dying) return;
+    if (this.finished || this.dying) {
+      this.resumeWorldIfPaused();
+      return;
+    }
+
+    if (this.hitstopRemaining > 0) {
+      this.hitstopRemaining = Math.max(0, this.hitstopRemaining - delta);
+      if (this.physics.world && !this.physics.world.isPaused) this.physics.world.pause();
+      return;
+    }
+    this.resumeWorldIfPaused();
 
     this.player.update(time, delta);
-    this.carryRiders();
+    if (!this.player.isDashing) {
+      this.carryRiders();
+    }
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -144,10 +166,18 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(
+      this.player,
+      this.groups.corruptedBlocks,
+      undefined,
+      (_p, object) => this.handleCorruptedBlock(object as CorruptedBlock),
+      this,
+    );
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
+    this.physics.add.collider(this.groups.enemies, this.groups.corruptedBlocks);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
@@ -159,6 +189,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
+      if (this.player.dash.hasIFrames) return;
       this.killPlayer();
     });
 
@@ -167,6 +198,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
+      if (this.dying || this.finished) return;
       (object as Npc).talk(this.time.now);
     });
 
@@ -181,7 +213,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -192,13 +224,14 @@ export class GameScene extends Phaser.Scene {
   /* ------------------------------------------------------- interaction */
 
   private handleCoin(coin: Coin): void {
+    if (this.dying || this.finished) return;
     if (!coin.collect()) return;
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
   private handleEnemy(enemy: Enemy): void {
-    if (!enemy.alive) return;
+    if (!enemy.alive || this.dying || this.finished) return;
 
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
@@ -214,10 +247,28 @@ export class GameScene extends Phaser.Scene {
 
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    if (!gameState.loseLife()) {
+      this.dying = true;
+      this.gameOver();
+    }
+  }
+
+  private handleCorruptedBlock(block: CorruptedBlock): boolean {
+    if (this.dying || this.finished) return !block.shattered;
+    const { shatteredNow, blockPlayer } = resolveCorruptedBlockHit(block, this.player.isDashing);
+    if (!shatteredNow) return blockPlayer;
+
+    this.player.shatterBounce();
+    soundSynth.playShatter();
+    this.burst(block.x, block.y, 0x00f5d4, 10);
+    this.burst(block.x, block.y, 0xff2a85, 8);
+    this.cameras.main.shake(90, 0.0045);
+    this.hitstopRemaining = 40;
+    return false;
   }
 
   private handleSpring(spring: Spring): void {
+    if (this.dying || this.finished) return;
     const player = this.player;
     // Only launch when not already travelling upward: avoids re-triggering.
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
@@ -228,9 +279,17 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
+  private resumeWorldIfPaused(): void {
+    this.hitstopRemaining = 0;
+    if (this.physics?.world?.isPaused) {
+      this.physics.world.resume();
+    }
+  }
+
   private killPlayer(): void {
     if (this.dying || this.finished) return;
     this.dying = true;
+    this.resumeWorldIfPaused();
 
     this.player.kill();
     const alive = gameState.loseLife();
@@ -243,13 +302,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   private gameOver(): void {
-    if (this.finished) return;
+    if (this.finished || this.gameOverScheduled) return;
+    this.gameOverScheduled = true;
+    this.resumeWorldIfPaused();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    this.resumeWorldIfPaused();
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;

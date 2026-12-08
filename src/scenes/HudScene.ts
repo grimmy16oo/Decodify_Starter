@@ -17,6 +17,10 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private dashFill!: Phaser.GameObjects.Rectangle;
+  private dashLabel!: Phaser.GameObjects.Text;
+  private dashCooldownRemaining = 0;
+  private dashCooldownTotal = 1;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -27,6 +31,8 @@ export class HudScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
+    this.dashCooldownRemaining = 0;
+    this.dashCooldownTotal = 1;
     const level = getLevel(this.levelId);
 
     this.add
@@ -45,6 +51,24 @@ export class HudScene extends Phaser.Scene {
     this.scoreText = this.add
       .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.dashLabel = this.add
+      .text(248, 27, 'DASH', { fontFamily: GAME.MONO, fontSize: '11px', color: '#7ef2d0' })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.add
+      .rectangle(284, 27, 76, 10, 0x0b1220, 0.85)
+      .setOrigin(0, 0.5)
+      .setStrokeStyle(1, 0x2d3f66, 1)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+
+    this.dashFill = this.add
+      .rectangle(286, 27, 72, 6, 0x00f5d4, 1)
+      .setOrigin(0, 0.5)
+      .setScrollFactor(0)
       .setDepth(DEPTH.hud);
 
     this.add
@@ -94,6 +118,25 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('dash:started', ({ cooldownMs }) => {
+        this.tweens.killTweensOf(this.dashFill);
+        this.dashFill.setScale(1, 1);
+        this.dashCooldownTotal = Math.max(1, cooldownMs);
+        this.dashCooldownRemaining = this.dashCooldownTotal;
+        this.dashFill.setFillStyle(0x4ea8de, 0.85);
+        this.dashFill.displayWidth = 0;
+        this.dashLabel.setColor('#8aa4c8');
+      }),
+      bus.on('dash:ready', () => {
+        if (this.dashCooldownRemaining > 0 || this.dashFill.displayWidth < 72) {
+          this.dashCooldownRemaining = 0;
+          this.setDashReadyVisual(true);
+        }
+      }),
+      bus.on('level:started', () => {
+        this.dashCooldownRemaining = 0;
+        this.setDashReadyVisual(false);
+      }),
     );
 
     if (level?.hint) {
@@ -109,6 +152,40 @@ export class HudScene extends Phaser.Scene {
       this.unsubscribers = [];
       this.touch?.destroy();
       this.touch = undefined;
+    });
+  }
+
+  override update(_time: number, delta: number): void {
+    if (this.dashCooldownRemaining <= 0) return;
+
+    this.dashCooldownRemaining = Math.max(0, this.dashCooldownRemaining - delta);
+    const progress = 1 - this.dashCooldownRemaining / this.dashCooldownTotal;
+    this.dashFill.displayWidth = Math.max(0, Math.min(72, 72 * progress));
+
+    if (this.dashCooldownRemaining <= 0) {
+      this.setDashReadyVisual(true);
+    }
+  }
+
+  private setDashReadyVisual(flash: boolean): void {
+    this.dashFill.displayWidth = 72;
+    this.dashFill.setFillStyle(0x00f5d4, 1);
+    this.dashLabel.setColor('#7ef2d0');
+
+    if (!flash) return;
+    this.tweens.killTweensOf(this.dashFill);
+    this.dashFill.setFillStyle(0xffffff, 1);
+    this.dashFill.setScale(1, 1.4);
+    this.tweens.add({
+      targets: this.dashFill,
+      scaleY: 1,
+      duration: 180,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (this.dashFill?.scene) {
+          this.dashFill.setFillStyle(0x00f5d4, 1);
+        }
+      },
     });
   }
 

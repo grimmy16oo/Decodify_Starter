@@ -6,7 +6,7 @@
  */
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'corrupted';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -77,6 +77,8 @@ export interface GameEvents {
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
+  'dash:started': { cooldownMs: number };
+  'dash:ready': Record<string, never>;
 }
 
 /** Result handed to the ResultScene. */

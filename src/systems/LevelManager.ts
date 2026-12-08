@@ -3,6 +3,7 @@ import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
+import { CorruptedBlock } from '@/entities/CorruptedBlock';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
@@ -103,6 +104,9 @@ export class LevelManager {
             break;
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
+            break;
+          case 'corrupted':
+            this.spawned.push(new CorruptedBlock(this.scene, px, py));
             break;
         }
       }

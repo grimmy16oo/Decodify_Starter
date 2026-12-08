@@ -1,5 +1,6 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { CorruptedBlock } from '@/entities/CorruptedBlock';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -22,6 +23,8 @@ import { Walker } from '@/entities/enemies/Walker';
 /* ------------------------------------------------------------ built-ins */
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+
+registerEntity('corrupted.block', (scene, spec) => new CorruptedBlock(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 

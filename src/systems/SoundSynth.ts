@@ -120,6 +120,38 @@ class SoundSynth {
     this.playTone(ctx, now + 0.09, 1046.5, 0.22, 0.09, 'triangle');
   }
 
+  /** Shimmering portal warp chime when entering or leaving a painting. */
+  playPortal(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 392.0, 0.16, 0.08, 'sine');
+    this.playTone(ctx, now + 0.05, 587.33, 0.2, 0.08, 'triangle');
+    this.playTone(ctx, now + 0.11, 880.0, 0.26, 0.07, 'sine');
+  }
+
+  /** Bright chime when collecting a Missing Canvas Piece. */
+  playPieceCollect(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 659.25, 0.12, 0.09, 'triangle');
+    this.playTone(ctx, now + 0.07, 987.77, 0.22, 0.09, 'triangle');
+  }
+
+  /** Radiant ascending arpeggio when the Masterpiece Easel is restored. */
+  playMasterpieceRestore(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      this.playTone(ctx, now + i * 0.075, freq, 0.28, 0.09, 'triangle');
+    });
+  }
+
   private playTone(
     ctx: AudioContext,
     startTime: number,

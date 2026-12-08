@@ -21,6 +21,8 @@ export class HudScene extends Phaser.Scene {
   private toast!: Phaser.GameObjects.Text;
   private toastTimer?: Phaser.Time.TimerEvent;
   private guide?: MovementGuideOverlay;
+  private dimensionText?: Phaser.GameObjects.Text;
+  private canvasText?: Phaser.GameObjects.Text;
   private dashFill!: Phaser.GameObjects.Rectangle;
   private dashLabel!: Phaser.GameObjects.Text;
   private dashCooldownRemaining = 0;
@@ -33,7 +35,7 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string; showTutorial?: boolean }): void {
+  create(data: { levelId?: string; showTutorial?: boolean; isGallery?: boolean }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.dashCooldownRemaining = 0;
     this.dashCooldownTotal = 1;
@@ -109,7 +111,7 @@ export class HudScene extends Phaser.Scene {
         backgroundColor: '#0b1220cc',
         padding: { x: 14, y: 8 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: data.isGallery ? 500 : 620 },
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
@@ -121,11 +123,57 @@ export class HudScene extends Phaser.Scene {
       this.guide = new MovementGuideOverlay(this);
     }
 
+    if (data.isGallery) {
+      this.dimensionText = this.add
+        .text(16, 62, '[GALLERY HALL]', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#ffe9a8',
+          backgroundColor: '#2a0d16dd',
+          padding: { x: 8, y: 4 },
+        })
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+
+      this.canvasText = this.add
+        .text(GAME.WIDTH - 16, 62, 'Canvas Pieces: 0 / 4', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#dbe7ff',
+          backgroundColor: '#0b1220dd',
+          padding: { x: 8, y: 4 },
+        })
+        .setOrigin(1, 0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+    }
+
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('dimension:changed', ({ dimension, badge }) => {
+        if (!this.dimensionText) return;
+        this.dimensionText.setText(badge);
+        if (dimension === 'STARRY_NIGHT') {
+          this.dimensionText.setColor('#a5f3fc').setBackgroundColor('#0f1f4bdd');
+        } else if (dimension === 'GOLDEN_AUTUMN') {
+          this.dimensionText.setColor('#fde68a').setBackgroundColor('#5c240ddd');
+        } else {
+          this.dimensionText.setColor('#ffe9a8').setBackgroundColor('#2a0d16dd');
+        }
+      }),
+      bus.on('canvas:changed', ({ count, total }) => {
+        if (!this.canvasText) return;
+        this.canvasText.setText(`Canvas Pieces: ${count} / ${total}`);
+        if (count >= total) {
+          this.canvasText.setColor('#b7f0c8').setBackgroundColor('#10251cdd');
+        }
+      }),
       bus.on('tutorial:step', ({ step, phase, keyActive }) => {
         this.guide?.updateStep(step, phase, keyActive);
       }),
@@ -166,6 +214,8 @@ export class HudScene extends Phaser.Scene {
       this.unsubscribers = [];
       this.guide?.destroy();
       this.guide = undefined;
+      this.dimensionText = undefined;
+      this.canvasText = undefined;
       this.touch?.destroy();
       this.touch = undefined;
     });

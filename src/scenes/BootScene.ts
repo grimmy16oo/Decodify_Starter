@@ -4,7 +4,8 @@ import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
-import { createGameTextures } from '@/core/textures';
+import { createGalleryTextures } from '@/core/galleryTextures';
+import { createGameTextures, TEX } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
@@ -39,32 +40,30 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
-    // them before drawing your own (see docs/CHARACTERS.md).
-    // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    // this.load.image('demo-npc', 'assets/demo-npc.png');
-    // this.load.spritesheet('demo-enemy', 'assets/demo-enemy.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // Your hero: an 8-frame strip, 32×32 per frame (256×32 total).
-    // this.load.spritesheet('my-hero', 'assets/hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // NPC or single sprite: a 32×32 PNG with a transparent background.
-    // this.load.image('npc-smith', 'assets/npc-smith.png');
-    //
-    // Then point `PLAYER_SPEC.texture` (src/content/player.ts) or the level
-    // object's `"texture"` at the new key.
+    this.load.on('loaderror', (file: { key?: string }) => {
+      if (file?.key) this.textures.remove(file.key);
+    });
+
+    const knownAssets = new Set(typeof __GALLERY_ASSETS__ !== 'undefined' ? __GALLERY_ASSETS__ : []);
+    const optionalImages: Array<[string, string]> = [
+      [TEX.bgGalleryHall, 'bg_gallery_hall_two_portals.jpg'],
+      [TEX.bgStarryNight, 'bg_painting_world.jpg'],
+      [TEX.bgGoldenAutumn, 'bg_autumn_painting.jpg'],
+      [TEX.galleryPropsSheet, 'gallery_props.png'],
+      ['restorer-sheet-raw', 'restorer_sheet.png'],
+      ['gallery-props-v2-raw', 'gallery_props_v2.png'],
+      ['gallery-enemies-raw', 'gallery_enemies.png'],
+    ];
+
+    for (const [key, filename] of optionalImages) {
+      if (knownAssets.has(filename)) {
+        this.load.image(key, `assets/${filename}`);
+      }
+    }
   }
 
   create(): void {
+    createGalleryTextures(this);
     // Animations are registered *after* preload, so a custom hero sheet is
     // guaranteed to exist when the animation frames are resolved.
     registerAnimations(this, PLAYER_SPEC);

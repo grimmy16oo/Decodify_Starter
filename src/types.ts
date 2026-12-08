@@ -5,6 +5,8 @@
  * why the level validator and the unit tests can use it in plain Node.
  */
 
+import type { GalleryDimension } from '@/systems/DimensionState';
+
 /** The kinds of tile the level loader understands. */
 export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'corrupted';
 
@@ -81,6 +83,9 @@ export interface GameEvents {
   'dash:ready': Record<string, never>;
   'tutorial:step': { step: 1 | 2 | 3; phase: 'prompt' | 'checkmark'; keyActive: boolean };
   'tutorial:complete': Record<string, never>;
+  'dimension:changed': { dimension: GalleryDimension; badge: string };
+  'canvas:changed': { count: number; total: number };
+  'masterpiece:restored': Record<string, never>;
 }
 
 /** Result handed to the ResultScene. */

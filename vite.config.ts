@@ -1,10 +1,22 @@
+import { readdirSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
+
+function listPublicAssets(): string[] {
+  try {
+    return readdirSync(fileURLToPath(new URL('./public/assets', import.meta.url)));
+  } catch {
+    return [];
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
+    define: {
+      __GALLERY_ASSETS__: JSON.stringify(listPublicAssets()),
+    },
     // Relative base keeps the build portable: Vercel, Netlify, GitHub Pages,
     // or even opening `dist/index.html` from disk all work.
     base: './',

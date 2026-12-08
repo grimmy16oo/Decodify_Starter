@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { askLines } from '@/ai/client';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -6,14 +7,18 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { CanvasPiece } from '@/entities/CanvasPiece';
 import type { Coin } from '@/entities/Coin';
 import type { CorruptedBlock } from '@/entities/CorruptedBlock';
 import type { Enemy } from '@/entities/Enemy';
+import type { GalleryPortal } from '@/entities/GalleryPortal';
+import type { MasterpieceEasel } from '@/entities/MasterpieceEasel';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { DimensionState, zoneBoundsFor, type GalleryDimension } from '@/systems/DimensionState';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -32,6 +37,9 @@ export interface WorldGroups {
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
   corruptedBlocks: Phaser.Physics.Arcade.StaticGroup;
+  portals: Phaser.Physics.Arcade.StaticGroup;
+  dimensionPlatforms: Phaser.Physics.Arcade.Group;
+  canvasPieces: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -60,6 +68,16 @@ export class GameScene extends Phaser.Scene {
   private guideLastSnapshot = '';
   private tutorialBarrier?: Phaser.GameObjects.Rectangle;
   private tutorialBarrierCollider?: Phaser.Physics.Arcade.Collider;
+  easel?: MasterpieceEasel;
+  private dimensionState?: DimensionState;
+  private dimensionObjects = new Map<GalleryDimension, Phaser.GameObjects.GameObject[]>();
+  private dimensionBgs?: Record<GalleryDimension, Phaser.GameObjects.Image>;
+  private portalCooldownUntil = 0;
+  private nearPortal?: GalleryPortal;
+  private curatorNpc?: Npc;
+  private lastAiHintKey = '';
+  private aiOffline = false;
+  private lastGoalLockedToastAt = -10000;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -88,6 +106,16 @@ export class GameScene extends Phaser.Scene {
     this.guideLastSnapshot = '';
     this.tutorialBarrier = undefined;
     this.tutorialBarrierCollider = undefined;
+    this.easel = undefined;
+    this.dimensionState = undefined;
+    this.dimensionObjects.clear();
+    this.dimensionBgs = undefined;
+    this.portalCooldownUntil = 0;
+    this.nearPortal = undefined;
+    this.curatorNpc = undefined;
+    this.lastAiHintKey = '';
+    this.aiOffline = false;
+    this.lastGoalLockedToastAt = -10000;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -97,6 +125,11 @@ export class GameScene extends Phaser.Scene {
     const theme = resolveTheme(def.theme);
     createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
 
+    if (def.id === 'level-3') {
+      this.dimensionState = new DimensionState(4);
+      this.createGalleryBackgrounds();
+    }
+
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
@@ -105,6 +138,9 @@ export class GameScene extends Phaser.Scene {
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
       corruptedBlocks: this.physics.add.staticGroup(),
+      portals: this.physics.add.staticGroup(),
+      dimensionPlatforms: this.physics.add.group({ allowGravity: false }),
+      canvasPieces: this.physics.add.group({ allowGravity: false }),
     };
 
     this.level = new LevelManager(this, def);
@@ -116,11 +152,13 @@ export class GameScene extends Phaser.Scene {
     this.setupCamera();
     this.setupCollisions();
     this.setupMovementGuide();
+    this.setupGalleryLevel();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     this.scene.launch(SCENES.HUD, {
       levelId: def.id,
       showTutorial: Boolean(this.guideState),
+      isGallery: Boolean(this.dimensionState),
     });
     this.scene.bringToTop(SCENES.HUD);
 
@@ -173,6 +211,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.clampPlayerToLevel();
     this.updateMovementGuide(delta);
+    this.updatePortals(time);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -184,10 +223,14 @@ export class GameScene extends Phaser.Scene {
 
   private clampPlayerToLevel(): void {
     const margin = 14;
-    const maxX = this.level.widthPx - margin;
+    const zone = this.dimensionState
+      ? zoneBoundsFor(this.dimensionState.currentDimension, this.level.tileSize)
+      : { minX: 0, width: this.level.widthPx };
+    const minX = zone.minX + margin;
+    const maxX = zone.minX + zone.width - margin;
 
-    if (this.player.x < margin) {
-      this.player.x = margin;
+    if (this.player.x < minX) {
+      this.player.x = minX;
       this.player.body.updateFromGameObject();
       this.player.body.setVelocityX(Math.max(0, this.player.body.velocity.x));
     } else if (this.player.x > maxX) {
@@ -213,6 +256,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.groups.dimensionPlatforms);
     this.physics.add.collider(
       this.player,
       this.groups.corruptedBlocks,
@@ -230,6 +274,24 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
       this.handleCoin(object as Coin);
     });
+
+    this.physics.add.overlap(this.player, this.groups.canvasPieces, (_p, object) => {
+      this.handleCanvasPiece(object as CanvasPiece);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.portals, (_p, object) => {
+      const portal = object as GalleryPortal;
+      if (this.dying || this.finished) return;
+      if (this.dimensionState && !this.dimensionState.isEntityActive(portal.dimension)) return;
+      portal.markNear(this.time.now);
+      this.nearPortal = portal;
+    });
+
+    if (this.easel) {
+      this.physics.add.overlap(this.player, this.easel, () => {
+        this.tryRestoreMasterpiece();
+      });
+    }
 
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
@@ -251,9 +313,219 @@ export class GameScene extends Phaser.Scene {
 
     if (this.level.goal) {
       this.physics.add.overlap(this.player, this.level.goal, () => {
+        if (this.dimensionState && !this.dimensionState.masterpieceRestored) {
+          if (this.time.now - this.lastGoalLockedToastAt > 1800) {
+            this.lastGoalLockedToastAt = this.time.now;
+            bus.emit('toast', {
+              text: `Restore the Masterpiece first! (${this.dimensionState.pieceCount}/${this.dimensionState.totalPieces} pieces)`,
+            });
+          }
+          return;
+        }
         this.completeLevel();
       });
     }
+  }
+
+  /* --------------------------------------------------- living gallery 3 */
+
+  registerDimensionObject(
+    dimension: GalleryDimension,
+    objects: Phaser.GameObjects.GameObject[],
+  ): void {
+    const list = this.dimensionObjects.get(dimension) ?? [];
+    list.push(...objects);
+    this.dimensionObjects.set(dimension, list);
+  }
+
+  private createGalleryBackgrounds(): void {
+    const makeBg = (key: string, alpha: number) =>
+      this.add
+        .image(0, 0, key)
+        .setOrigin(0)
+        .setDisplaySize(GAME.WIDTH, GAME.HEIGHT)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.background + 1)
+        .setAlpha(alpha);
+
+    this.dimensionBgs = {
+      MAIN_HALL: makeBg(TEX.bgGalleryHall, 1),
+      STARRY_NIGHT: makeBg(TEX.bgStarryNight, 0),
+      GOLDEN_AUTUMN: makeBg(TEX.bgGoldenAutumn, 0),
+    };
+
+    // Subtle dark scrim so platforms, collectibles, and hero pop crisply over paintings.
+    this.add
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x070a14, 0.2)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.background + 2);
+  }
+
+  private setupGalleryLevel(): void {
+    if (!this.dimensionState) return;
+
+    this.curatorNpc = this.groups.npcs
+      .getChildren()
+      .find((obj) => (obj as Npc).npcName === 'Ghost Curator') as Npc | undefined;
+
+    if (this.level.goal) {
+      this.level.goal.setAlpha(0.35).setTint(0x9fb4cc);
+    }
+
+    this.applyDimensionState('MAIN_HALL', false);
+    this.refreshCuratorDialogue();
+  }
+
+  private applyDimensionState(next: GalleryDimension, animate: boolean): void {
+    if (!this.dimensionState) return;
+    this.dimensionState.setDimension(next);
+
+    // Update active camera horizontal bounds to the current painting / hall zone
+    const cam = this.cameras.main;
+    const slack = this.level.heightPx - GAME.HEIGHT;
+    const boundsH = slack > 0 && slack <= 8 ? GAME.HEIGHT : Math.max(this.level.heightPx, GAME.HEIGHT);
+    const zone = zoneBoundsFor(next, this.level.tileSize);
+    cam.setBounds(zone.minX, 0, zone.width, boundsH);
+
+    // Toggle physics bodies and alpha across all dimension-tagged entities
+    for (const [dim, objs] of this.dimensionObjects.entries()) {
+      const active = this.dimensionState.isEntityActive(dim);
+      for (const obj of objs) {
+        if (!obj.scene) continue;
+        const visual = obj as unknown as {
+          setVisible?: (v: boolean) => void;
+          setAlpha?: (a: number) => void;
+          body?: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody;
+        };
+        visual.setVisible?.(active);
+        visual.setAlpha?.(active ? 1 : 0);
+        if (visual.body) {
+          visual.body.enable = active;
+        }
+      }
+    }
+
+    // Crossfade background paintings
+    if (this.dimensionBgs) {
+      (Object.keys(this.dimensionBgs) as GalleryDimension[]).forEach((dim) => {
+        const bg = this.dimensionBgs![dim];
+        const targetAlpha = dim === next ? 1 : 0;
+        if (animate) {
+          this.tweens.killTweensOf(bg);
+          this.tweens.add({ targets: bg, alpha: targetAlpha, duration: 280, ease: 'Sine.easeInOut' });
+        } else {
+          bg.setAlpha(targetAlpha);
+        }
+      });
+    }
+
+    bus.emit('dimension:changed', { dimension: next, badge: this.dimensionState.badge });
+  }
+
+  private updatePortals(time: number): void {
+    for (const child of this.groups.portals.getChildren()) {
+      (child as GalleryPortal).refreshPrompt(time);
+    }
+
+    const portal = this.nearPortal;
+    this.nearPortal = undefined;
+
+    if (!portal || !this.dimensionState || time < this.portalCooldownUntil) return;
+    if (input.consumeInteract()) {
+      this.warpThroughPortal(portal, time);
+    }
+  }
+
+  private warpThroughPortal(portal: GalleryPortal, time: number): void {
+    this.portalCooldownUntil = time + 420;
+    input.clearTransient();
+
+    this.player.body.reset(portal.targetX, portal.targetY);
+    this.cameras.main.flash(180, 210, 240, 255);
+    this.cameras.main.shake(120, 0.005);
+    soundSynth.playPortal();
+
+    this.applyDimensionState(portal.targetDimension, true);
+    this.refreshCuratorDialogue();
+
+    if (
+      portal.targetDimension === 'MAIN_HALL' &&
+      this.dimensionState?.allCollected &&
+      !this.dimensionState.masterpieceRestored
+    ) {
+      this.time.delayedCall(320, () => {
+        if (!this.dying && !this.finished) this.tryRestoreMasterpiece();
+      });
+    }
+  }
+
+  private handleCanvasPiece(piece: CanvasPiece): void {
+    if (this.dying || this.finished || !this.dimensionState) return;
+    if (!this.dimensionState.isEntityActive(piece.dimension)) return;
+    if (!piece.collect()) return;
+
+    const result = this.dimensionState.collectPiece(piece.pieceId, piece.dimension);
+    if (!result.collectedNow) return;
+
+    gameState.addScore(100);
+    soundSynth.playPieceCollect();
+    this.burst(piece.x, piece.y, 0xffe57f, 12);
+    this.easel?.updateProgress(result.count, result.total);
+
+    bus.emit('canvas:changed', { count: result.count, total: result.total });
+    bus.emit('toast', {
+      text: result.allCollected
+        ? '4/4 Canvas Pieces recovered! Return to the Main Gallery Hall!'
+        : `Canvas Piece ${result.count} / ${result.total} recovered!`,
+    });
+    this.refreshCuratorDialogue();
+  }
+
+  private tryRestoreMasterpiece(): void {
+    if (!this.dimensionState || !this.dimensionState.tryRestoreMasterpiece()) return;
+
+    this.easel?.restore();
+    if (this.level.goal) {
+      this.level.goal.setAlpha(1).clearTint();
+      this.burst(this.level.goal.x, this.level.goal.y - 40, 0x7ef2d0, 14);
+    }
+    if (this.easel) {
+      this.burst(this.easel.x, this.easel.y - 44, 0xffd166, 18);
+    }
+
+    soundSynth.playMasterpieceRestore();
+    this.cameras.main.flash(220, 255, 245, 200);
+    bus.emit('masterpiece:restored', {});
+    bus.emit('toast', { text: 'Masterpiece Restored! The Gallery Exit is now open!' });
+    this.refreshCuratorDialogue();
+  }
+
+  private refreshCuratorDialogue(): void {
+    const npc = this.curatorNpc;
+    const state = this.dimensionState;
+    if (!npc || !state) return;
+
+    const { prompt, fallbackLines } = state.buildCuratorHints();
+    npc.setLines(fallbackLines);
+
+    // Only query optional AI enhancement while in MAIN_HALL, once per piece-state
+    if (this.aiOffline || state.currentDimension !== 'MAIN_HALL') return;
+    const { starry, autumn } = state.remainingByDimension();
+    const key = `${starry}:${autumn}:${state.masterpieceRestored}`;
+    if (key === this.lastAiHintKey) return;
+    this.lastAiHintKey = key;
+
+    // Non-blocking optional AI enhancement (falls back cleanly when offline)
+    void askLines(prompt).then((lines) => {
+      if (!lines) {
+        this.aiOffline = true;
+        return;
+      }
+      if (npc.active) {
+        npc.setLines(lines);
+      }
+    });
   }
 
   private setupMovementGuide(): void {

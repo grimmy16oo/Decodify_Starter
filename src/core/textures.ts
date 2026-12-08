@@ -30,6 +30,22 @@ export const TEX = {
   decorSign: 'decor-sign',
   decorBush: 'decor-bush',
   decorFlower: 'decor-flower',
+  bgGalleryHall: 'bg-gallery-hall',
+  bgStarryNight: 'bg-starry-night',
+  bgGoldenAutumn: 'bg-golden-autumn',
+  galleryPropsSheet: 'gallery-props-sheet',
+  galleryPortalStarry: 'gallery-portal-starry',
+  galleryPortalAutumn: 'gallery-portal-autumn',
+  galleryPortalReturn: 'gallery-portal-return',
+  galleryMarbleTile: 'gallery-marble-tile',
+  galleryBrushPlatform: 'gallery-brush-platform',
+  galleryLeafPlatform: 'gallery-leaf-platform',
+  galleryCanvasPiece: 'gallery-canvas-piece',
+  galleryEaselUnfinished: 'gallery-easel-unfinished',
+  galleryEaselComplete: 'gallery-easel-complete',
+  galleryInkPuddle: 'gallery-ink-puddle',
+  galleryPaletteKnife: 'gallery-palette-knife',
+  galleryGhostCurator: 'gallery-ghost-curator',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */

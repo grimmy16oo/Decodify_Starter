@@ -1,12 +1,20 @@
+import { GAME } from '@/config/game';
 import { registerEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
+import { CanvasPiece } from '@/entities/CanvasPiece';
 import { Coin } from '@/entities/Coin';
 import { CorruptedBlock } from '@/entities/CorruptedBlock';
 import { Decoration } from '@/entities/Decoration';
+import { DimensionHazard } from '@/entities/DimensionHazard';
+import { DimensionPlatform } from '@/entities/DimensionPlatform';
+import { GalleryPortal, GalleryPortalFrame } from '@/entities/GalleryPortal';
 import { Goal } from '@/entities/Goal';
+import { MasterpieceEasel } from '@/entities/MasterpieceEasel';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { tileCenter } from '@/utils/math';
+import type { GalleryDimension } from '@/systems/DimensionState';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -77,6 +85,66 @@ registerEntity('npc.keeper', (scene, spec) => {
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
   });
 });
+
+registerEntity('npc.curator', (scene, spec) => {
+  return new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Ghost Curator'),
+    lines: Array.isArray(spec.lines)
+      ? spec.lines.map(String)
+      : [
+          'Welcome to The Living Gallery.',
+          'Recover 4 missing canvas pieces from Starry Night and Golden Autumn.',
+        ],
+    texture: typeof spec.texture === 'string' ? spec.texture : TEX.galleryGhostCurator,
+  });
+});
+
+registerEntity('gallery.portal', (scene, spec) => {
+  const tileSize = scene.level?.tileSize ?? GAME.TILE_SIZE;
+  return new GalleryPortal(scene, spec.x, spec.y, {
+    dimension: (spec.dimension as GalleryDimension) ?? 'MAIN_HALL',
+    targetDimension: (spec.targetDimension as GalleryDimension) ?? 'STARRY_NIGHT',
+    targetX: tileCenter(Number(spec.targetX ?? 0), tileSize),
+    targetY: tileCenter(Number(spec.targetY ?? 0), tileSize),
+    label: String(spec.label ?? 'Painting Portal'),
+    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  });
+});
+
+registerEntity('gallery.portalFrame', (scene, spec) => new GalleryPortalFrame(scene, spec.x, spec.y));
+
+registerEntity(
+  'gallery.brushPlatform',
+  (scene, spec) => new DimensionPlatform(scene, spec.x, spec.y, { dimension: 'STARRY_NIGHT' }),
+);
+
+registerEntity(
+  'gallery.leafPlatform',
+  (scene, spec) => new DimensionPlatform(scene, spec.x, spec.y, { dimension: 'GOLDEN_AUTUMN' }),
+);
+
+registerEntity(
+  'gallery.inkPuddle',
+  (scene, spec) =>
+    new DimensionHazard(scene, spec.x, spec.y, { dimension: 'STARRY_NIGHT', kind: 'ink_puddle' }),
+);
+
+registerEntity(
+  'gallery.paletteKnife',
+  (scene, spec) =>
+    new DimensionHazard(scene, spec.x, spec.y, { dimension: 'GOLDEN_AUTUMN', kind: 'palette_knife' }),
+);
+
+registerEntity(
+  'gallery.canvasPiece',
+  (scene, spec) =>
+    new CanvasPiece(scene, spec.x, spec.y, {
+      pieceId: String(spec.pieceId ?? `${spec.x},${spec.y}`),
+      dimension: (spec.dimension as GalleryDimension) ?? 'STARRY_NIGHT',
+    }),
+);
+
+registerEntity('gallery.easel', (scene, spec) => new MasterpieceEasel(scene, spec.x, spec.y));
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 

@@ -91,9 +91,13 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
-              .setDepth(DEPTH.tiles);
+            const tex =
+              this.def.id === 'level-3'
+                ? TEX.galleryMarbleTile
+                : exposedTop
+                  ? TEX.tileGrass
+                  : TEX.tileDirt;
+            this.scene.add.image(px, py, tex).setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':

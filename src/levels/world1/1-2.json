@@ -292,6 +292,11 @@
       "speed": 65
     },
     {
+      "type": "gallery.portalFrame",
+      "x": 69,
+      "y": 14
+    },
+    {
       "type": "goal",
       "x": 69,
       "y": 14

@@ -62,7 +62,8 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
   - 4-layer procedural pixel-art parallax facility (metallic architecture, animated analog clocks, flickering CRT monitors, fluorescent orange light pillars, ambient motes).
   - **Time Crystals (3)** & **TVA Control Switches (2)** wired to moving platforms and the 3-state **Temporal Exit Portal** (`Locked -> Activating -> Active`).
   - Timed **Temporal Laser Scanners** (`WARNING -> ACTIVE -> INACTIVE` cycle with invulnerability frames on hit) and patrolling **Security Drones**.
-  - Dedicated HUD objective strip (`TIME CRYSTALS: 0/3`, `SWITCHES: 0/2`, dynamic objectives, zone banners) and Web Audio procedural SFX (`SoundSynth.ts`).
+  - Dedicated HUD objective strip (`TIME CRYSTALS: 0/3`, `SWITCHES: 0/2`, persistent Zone indicator, dynamic objectives, sector gateways) and Web Audio procedural SFX (`SoundSynth.ts`).
+  - Zone checkpoint respawns preserve crystal & switch progress (`Zone 2 -> Zone 1`, `Zone 3 -> Zone 2`, `Zone 4 -> Zone 3`).
 - **Procedural canvas art** in `src/core/textures.ts`, `src/core/galleryTextures.ts`, and `src/core/tvaTextures.ts`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.

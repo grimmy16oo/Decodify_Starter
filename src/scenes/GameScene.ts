@@ -29,7 +29,12 @@ import { LevelManager } from '@/systems/LevelManager';
 import { MovementGuideState } from '@/systems/MovementGuideState';
 import { save } from '@/systems/SaveManager';
 import { soundSynth } from '@/systems/SoundSynth';
-import { TvaMissionState, tvaZoneForCol, tvaZoneTitle } from '@/systems/TvaSystems';
+import {
+  TvaMissionState,
+  tvaRespawnPointForDeathZone,
+  tvaZoneForCol,
+  tvaZoneTitle,
+} from '@/systems/TvaSystems';
 import { resolveCorruptedBlockHit } from '@/utils/corruptedBlock';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult, TvaZoneId } from '@/types';
@@ -96,7 +101,10 @@ export class GameScene extends Phaser.Scene {
     reception: Phaser.GameObjects.Image;
     security: Phaser.GameObjects.Image;
     control: Phaser.GameObjects.Image;
+    escape: Phaser.GameObjects.Image;
   };
+  private tvaZoneWash?: Phaser.GameObjects.Rectangle;
+  private tvaRespawnNotice?: string;
   private tvaAmbientEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -143,6 +151,8 @@ export class GameScene extends Phaser.Scene {
     this.tvaCurrentZone = 1;
     this.nearTvaSwitch = undefined;
     this.tvaZoneBgs = undefined;
+    this.tvaZoneWash = undefined;
+    this.tvaRespawnNotice = undefined;
     this.tvaAmbientEmitter = undefined;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
@@ -182,7 +192,12 @@ export class GameScene extends Phaser.Scene {
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    const respawnPt = def.id === 'level-4' ? gameState.consumeTvaRespawn() : null;
+    const spawnTile = respawnPt ? { x: respawnPt.x, y: respawnPt.y } : def.playerStart;
+    if (respawnPt) {
+      this.tvaRespawnNotice = `Respawned in Zone ${respawnPt.zone} · Crystals & Switches preserved`;
+    }
+    const spawn = this.level.tileToWorld(spawnTile.x, spawnTile.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
@@ -192,17 +207,31 @@ export class GameScene extends Phaser.Scene {
     this.setupTvaLevel();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
+    const tvaInit = this.tvaMission
+      ? {
+          crystals: this.tvaMission.crystalCount,
+          totalCrystals: this.tvaMission.totalCrystals,
+          switches: this.tvaMission.switchCount,
+          totalSwitches: this.tvaMission.totalSwitches,
+          objective: this.tvaMission.objectiveText,
+          portalState: this.tvaMission.portalState,
+          zone: this.tvaCurrentZone,
+          zoneTitle: tvaZoneTitle(this.tvaCurrentZone),
+        }
+      : undefined;
+
     this.scene.launch(SCENES.HUD, {
       levelId: def.id,
       showTutorial: Boolean(this.guideState),
       isGallery: Boolean(this.dimensionState),
       isTva: Boolean(this.tvaMission),
+      tvaInit,
     });
     this.scene.bringToTop(SCENES.HUD);
 
-    if (this.tvaMission) {
-      this.emitTvaChanged();
-      bus.emit('tva:zone', { zone: 1, title: tvaZoneTitle(1) });
+    if (this.tvaMission && this.tvaRespawnNotice) {
+      const msg = this.tvaRespawnNotice;
+      this.time.delayedCall(250, () => bus.emit('toast', { text: msg }));
     }
 
     bus.emit('level:started', {
@@ -227,6 +256,7 @@ export class GameScene extends Phaser.Scene {
       this.tvaAmbientEmitter?.destroy();
       this.tvaAmbientEmitter = undefined;
       this.tvaZoneBgs = undefined;
+      this.tvaZoneWash = undefined;
       this.tvaPortal = undefined;
       this.tvaMission = undefined;
       this.nearTvaSwitch = undefined;
@@ -608,38 +638,52 @@ export class GameScene extends Phaser.Scene {
   /* ---------------------------------------- tva: the temporal facility 4 */
 
   private createTvaBackground(widthPx: number): void {
-    // Parallax Layer 1: Bespoke Zone Artwork (Reception, Security/Escape, Control Room)
-    const makeZoneBg = (key: string, alpha: number) =>
+    // Parallax Layer 1: Distinct zone rooms & color grading per Zone (Z1..Z4)
+    const makeZoneBg = (key: string, alpha: number, tint: number) =>
       this.add
         .image(0, 0, key)
         .setOrigin(0)
         .setDisplaySize(1040, GAME.HEIGHT)
         .setScrollFactor(0)
         .setDepth(DEPTH.background + 1)
+        .setTint(tint)
         .setAlpha(alpha);
 
     this.tvaZoneBgs = {
-      reception: makeZoneBg(TEX.tvaBgReception, 1),
-      security: makeZoneBg(TEX.tvaBgSecurity, 0),
-      control: makeZoneBg(TEX.tvaBgControl, 0),
+      reception: makeZoneBg(TEX.tvaBgReception, 1, 0xffdfb8),
+      security: makeZoneBg(TEX.tvaBgSecurity, 0, 0xb0bdd4),
+      control: makeZoneBg(TEX.tvaBgControl, 0, 0xffe09c),
+      escape: makeZoneBg(TEX.tvaBgSecurity, 0, 0xc792ff),
     };
 
-    // Soft charcoal scrim ensures foreground orange decks, lasers, crystals, and hero pop cleanly
+    // Deep atmospheric depth scrim pushes backgrounds back so foreground obstacles pop crisply
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x100d12, 0.34)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x0b090e, 0.54)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.background + 2);
+
+    this.tvaZoneWash = this.add
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0xf28c28, 0.08)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.background + 3);
 
     // Parallax Layer 2: Upper facility gear assemblies scrolling slower than terrain
     const midSpan = widthPx * 0.32 + GAME.WIDTH;
     for (let x = 160; x < midSpan; x += 360) {
       this.add
         .image(x, 108, TEX.tvaGears)
-        .setAlpha(0.45)
+        .setAlpha(0.28)
         .setScrollFactor(0.24)
         .setDepth(DEPTH.hills);
     }
+
+    // Physical World Sector Dividers & Overhead Neon Signs at each Zone entry
+    this.createTvaSectorGate(3, 'SECTOR 01 · TVA RECEPTION', '#ffb347', 0xf28c28, '');
+    this.createTvaSectorGate(35, 'SECTOR 02 · TEMPORAL SECURITY', '#ff8a8a', 0xff3434, 'CHECKPOINT: ZONE 1');
+    this.createTvaSectorGate(74, 'SECTOR 03 · TIME CONTROL ROOM', '#ffe57f', 0xffb347, 'CHECKPOINT: ZONE 2');
+    this.createTvaSectorGate(111, 'SECTOR 04 · TEMPORAL ESCAPE', '#e9d5ff', 0xa855f7, 'CHECKPOINT: ZONE 3');
 
     // Parallax Layer 3: Subtle glowing amber ambient particles across viewport
     this.tvaAmbientEmitter = this.add.particles(GAME.WIDTH / 2, GAME.HEIGHT / 2, TEX.particle, {
@@ -656,10 +700,54 @@ export class GameScene extends Phaser.Scene {
     this.tvaAmbientEmitter.setScrollFactor(0).setDepth(DEPTH.clouds + 1);
   }
 
+  private createTvaSectorGate(
+    col: number,
+    label: string,
+    textColor: string,
+    beamColor: number,
+    subLabel: string,
+  ): void {
+    const x = col * GAME.TILE_SIZE;
+    if (col > 10) {
+      this.add
+        .rectangle(x, 260, 5, 420, beamColor, 0.28)
+        .setDepth(DEPTH.tiles - 1);
+      this.add
+        .rectangle(x, 260, 18, 420, beamColor, 0.07)
+        .setDepth(DEPTH.tiles - 2);
+    }
+
+    this.add
+      .text(x + 12, 136, label, {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: textColor,
+        backgroundColor: '#0e0c12dd',
+        padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.npcs);
+
+    if (subLabel) {
+      this.add
+        .text(x + 12, 162, subLabel, {
+          fontFamily: GAME.MONO,
+          fontSize: '10px',
+          color: '#cbd5e1',
+          backgroundColor: '#0e0c12aa',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0, 0)
+        .setDepth(DEPTH.npcs);
+    }
+  }
+
   private updateTvaBackdrop(zone: TvaZoneId, animate: boolean): void {
     if (!this.tvaZoneBgs) return;
-    const targetKey = zone === 1 ? 'reception' : zone === 3 ? 'control' : 'security';
-    (['reception', 'security', 'control'] as const).forEach((k) => {
+    const keys = ['reception', 'security', 'control', 'escape'] as const;
+    const targetKey = keys[zone - 1];
+    keys.forEach((k) => {
       const bg = this.tvaZoneBgs![k];
       const nextAlpha = k === targetKey ? 1 : 0;
       if (animate) {
@@ -669,6 +757,17 @@ export class GameScene extends Phaser.Scene {
         bg.setAlpha(nextAlpha);
       }
     });
+
+    if (this.tvaZoneWash) {
+      const washConfig: Record<TvaZoneId, [number, number]> = {
+        1: [0xf28c28, 0.07],
+        2: [0xff3434, 0.11],
+        3: [0xffb347, 0.08],
+        4: [0xa855f7, 0.16],
+      };
+      const [color, alpha] = washConfig[zone];
+      this.tvaZoneWash.setFillStyle(color, alpha);
+    }
   }
 
   private setupTvaLevel(): void {
@@ -680,6 +779,34 @@ export class GameScene extends Phaser.Scene {
       this.level.goal.x,
       this.level.goal.y - GAME.TILE_SIZE / 2,
     );
+
+    // Restore crystals & switches preserved across death checkpoint respawns
+    if (gameState.tvaCrystals.length > 0 || gameState.tvaSwitches.length > 0) {
+      this.tvaMission.restoreProgress(gameState.tvaCrystals, gameState.tvaSwitches);
+
+      for (const child of [...this.groups.tvaCrystals.getChildren()]) {
+        const crystal = child as TimeCrystal;
+        if (this.tvaMission.hasCrystal(crystal.crystalId)) {
+          crystal.destroy();
+        }
+      }
+      for (const child of this.groups.tvaSwitches.getChildren()) {
+        const sw = child as TvaSwitch;
+        if (this.tvaMission.hasSwitch(sw.switchId)) {
+          sw.activate();
+          if (sw.switchId === '1') {
+            for (const pChild of this.groups.platforms.getChildren()) {
+              const plat = pChild as MovingPlatform;
+              if (plat.requiresSwitch === '1') plat.unlockPower();
+            }
+          }
+        }
+      }
+    }
+
+    this.tvaCurrentZone = tvaZoneForCol(Math.floor(this.player.x / this.level.tileSize));
+    this.updateTvaBackdrop(this.tvaCurrentZone, false);
+    this.tvaPortal.updateVisuals(this.tvaMission.portalState, 0);
   }
 
   private updateTva(time: number, delta: number): void {
@@ -699,6 +826,7 @@ export class GameScene extends Phaser.Scene {
       this.tvaZoneBgs.reception.x = panX;
       this.tvaZoneBgs.security.x = panX;
       this.tvaZoneBgs.control.x = panX;
+      this.tvaZoneBgs.escape.x = panX;
     }
 
     // 2. Sync Temporal Lasers with viewport-proximity audio cues
@@ -931,7 +1059,10 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying) {
+        if (this.levelDef.id === 'level-4') gameState.clearTvaProgress();
+        this.scene.restart({ levelId: this.levelDef.id });
+      }
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -1008,6 +1139,20 @@ export class GameScene extends Phaser.Scene {
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
+    if (this.tvaMission) {
+      if (alive) {
+        const deathZone = tvaZoneForCol(Math.floor(this.player.x / this.level.tileSize));
+        const respawnPt = tvaRespawnPointForDeathZone(deathZone);
+        gameState.saveTvaCheckpoint(
+          this.tvaMission.crystalIds,
+          this.tvaMission.switchIds,
+          respawnPt,
+        );
+      } else {
+        gameState.clearTvaProgress();
+      }
+    }
+
     this.time.delayedCall(780, () => {
       if (alive) this.scene.restart({ levelId: this.levelDef.id });
       else this.gameOver();
@@ -1017,6 +1162,7 @@ export class GameScene extends Phaser.Scene {
   private gameOver(): void {
     if (this.finished || this.gameOverScheduled) return;
     this.gameOverScheduled = true;
+    gameState.clearTvaProgress();
     this.resumeWorldIfPaused();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
@@ -1024,6 +1170,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    gameState.clearTvaProgress();
     this.resumeWorldIfPaused();
 
     this.player.body.setVelocity(0, 0);

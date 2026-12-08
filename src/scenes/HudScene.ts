@@ -7,6 +7,18 @@ import { gameState } from '@/systems/GameState';
 import { MovementGuideOverlay } from '@/ui/MovementGuideOverlay';
 import { TouchControls } from '@/ui/TouchControls';
 import type { GameScene } from '@/scenes/GameScene';
+import type { TvaPortalState, TvaZoneId } from '@/types';
+
+interface TvaHudInit {
+  crystals: number;
+  totalCrystals: number;
+  switches: number;
+  totalSwitches: number;
+  objective: string;
+  portalState: TvaPortalState;
+  zone: TvaZoneId;
+  zoneTitle: string;
+}
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -25,6 +37,7 @@ export class HudScene extends Phaser.Scene {
   private canvasText?: Phaser.GameObjects.Text;
   private tvaCrystalsText?: Phaser.GameObjects.Text;
   private tvaSwitchesText?: Phaser.GameObjects.Text;
+  private tvaZoneText?: Phaser.GameObjects.Text;
   private tvaObjectiveText?: Phaser.GameObjects.Text;
   private dashFill!: Phaser.GameObjects.Rectangle;
   private dashLabel!: Phaser.GameObjects.Text;
@@ -43,6 +56,7 @@ export class HudScene extends Phaser.Scene {
     showTutorial?: boolean;
     isGallery?: boolean;
     isTva?: boolean;
+    tvaInit?: TvaHudInit;
   }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.dashCooldownRemaining = 0;
@@ -167,28 +181,41 @@ export class HudScene extends Phaser.Scene {
         .setDepth(DEPTH.hud);
 
       this.tvaCrystalsText = this.add
-        .text(40, 62, 'TIME CRYSTALS: 0/3', {
+        .text(38, 62, 'TIME CRYSTALS: 0/3', {
           fontFamily: GAME.MONO,
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#e9d5ff',
           backgroundColor: '#171719dd',
-          padding: { x: 8, y: 4 },
+          padding: { x: 7, y: 4 },
         })
         .setOrigin(0, 0)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud);
 
       this.tvaSwitchesText = this.add
-        .text(224, 62, 'SWITCHES: 0/2', {
+        .text(204, 62, 'SWITCHES: 0/2', {
           fontFamily: GAME.MONO,
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#ffb347',
           backgroundColor: '#171719dd',
-          padding: { x: 8, y: 4 },
+          padding: { x: 7, y: 4 },
         })
         .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+
+      this.tvaZoneText = this.add
+        .text(520, 62, 'ZONE 1 · TVA RECEPTION', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#ffb347',
+          backgroundColor: '#2a1d14ee',
+          padding: { x: 9, y: 4 },
+        })
+        .setOrigin(0.5, 0)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud);
 
@@ -199,11 +226,16 @@ export class HudScene extends Phaser.Scene {
           fontStyle: 'bold',
           color: '#f28c28',
           backgroundColor: '#171719dd',
-          padding: { x: 10, y: 4 },
+          padding: { x: 9, y: 4 },
         })
         .setOrigin(1, 0)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud);
+
+      if (data.tvaInit) {
+        this.applyTvaStatus(data.tvaInit);
+        this.applyTvaZone(data.tvaInit.zone, data.tvaInit.zoneTitle);
+      }
     }
 
     this.unsubscribers.push(
@@ -229,29 +261,11 @@ export class HudScene extends Phaser.Scene {
           this.canvasText.setColor('#b7f0c8').setBackgroundColor('#10251cdd');
         }
       }),
-      bus.on('tva:changed', ({ crystals, totalCrystals, switches, totalSwitches, objective, portalState }) => {
-        if (this.tvaCrystalsText) {
-          this.tvaCrystalsText.setText(`TIME CRYSTALS: ${crystals}/${totalCrystals}`);
-          this.tvaCrystalsText.setColor(crystals >= totalCrystals ? '#b7f0c8' : '#e9d5ff');
-        }
-        if (this.tvaSwitchesText) {
-          this.tvaSwitchesText.setText(`SWITCHES: ${switches}/${totalSwitches}`);
-          this.tvaSwitchesText.setColor(switches >= totalSwitches ? '#b7f0c8' : '#ffb347');
-        }
-        if (this.tvaObjectiveText) {
-          this.tvaObjectiveText.setText(objective);
-          this.tvaObjectiveText.setColor(
-            portalState === 'ACTIVE'
-              ? '#b7f0c8'
-              : portalState === 'ACTIVATING'
-                ? '#e9d5ff'
-                : crystals >= totalCrystals
-                  ? '#ffb347'
-                  : '#f28c28',
-          );
-        }
+      bus.on('tva:changed', (payload) => this.applyTvaStatus(payload)),
+      bus.on('tva:zone', ({ zone, title }) => {
+        this.applyTvaZone(zone, title);
+        this.showToast(title);
       }),
-      bus.on('tva:zone', ({ title }) => this.showToast(title)),
       bus.on('tutorial:step', ({ step, phase, keyActive }) => {
         this.guide?.updateStep(step, phase, keyActive);
       }),
@@ -296,6 +310,7 @@ export class HudScene extends Phaser.Scene {
       this.canvasText = undefined;
       this.tvaCrystalsText = undefined;
       this.tvaSwitchesText = undefined;
+      this.tvaZoneText = undefined;
       this.tvaObjectiveText = undefined;
       this.touch?.destroy();
       this.touch = undefined;
@@ -334,6 +349,51 @@ export class HudScene extends Phaser.Scene {
         }
       },
     });
+  }
+
+  private applyTvaStatus(payload: {
+    crystals: number;
+    totalCrystals: number;
+    switches: number;
+    totalSwitches: number;
+    objective: string;
+    portalState: TvaPortalState;
+  }): void {
+    const { crystals, totalCrystals, switches, totalSwitches, objective, portalState } = payload;
+    if (this.tvaCrystalsText) {
+      this.tvaCrystalsText.setText(`TIME CRYSTALS: ${crystals}/${totalCrystals}`);
+      this.tvaCrystalsText.setColor(crystals >= totalCrystals ? '#b7f0c8' : '#e9d5ff');
+    }
+    if (this.tvaSwitchesText) {
+      this.tvaSwitchesText.setText(`SWITCHES: ${switches}/${totalSwitches}`);
+      this.tvaSwitchesText.setColor(switches >= totalSwitches ? '#b7f0c8' : '#ffb347');
+    }
+    if (this.tvaObjectiveText) {
+      this.tvaObjectiveText.setText(objective);
+      this.tvaObjectiveText.setColor(
+        portalState === 'ACTIVE'
+          ? '#b7f0c8'
+          : portalState === 'ACTIVATING'
+            ? '#e9d5ff'
+            : crystals >= totalCrystals
+              ? '#ffb347'
+              : '#f28c28',
+      );
+    }
+  }
+
+  private applyTvaZone(zone: TvaZoneId, title: string): void {
+    if (!this.tvaZoneText) return;
+    this.tvaZoneText.setText(title);
+    if (zone === 1) {
+      this.tvaZoneText.setColor('#ffb347').setBackgroundColor('#2a1d14ee');
+    } else if (zone === 2) {
+      this.tvaZoneText.setColor('#ff8a8a').setBackgroundColor('#2e1116ee');
+    } else if (zone === 3) {
+      this.tvaZoneText.setColor('#ffe57f').setBackgroundColor('#2b210eee');
+    } else {
+      this.tvaZoneText.setColor('#e9d5ff').setBackgroundColor('#25133bee');
+    }
   }
 
   private refreshStats(): void {

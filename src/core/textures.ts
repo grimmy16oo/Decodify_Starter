@@ -399,38 +399,65 @@ function drawGoal(ctx: Ctx): void {
 
 function drawNpc(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
-  // antenna
-  ctx.strokeStyle = '#9fb4cc';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(16, 7);
-  ctx.lineTo(16, 3);
-  ctx.stroke();
-  circle(ctx, 16, 3, 2);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  // body
-  ctx.fillStyle = '#5aa9f2';
-  rounded(ctx, 7, 7, 18, 20, 7);
-  ctx.fill();
-  ctx.fillStyle = '#8ac6ff';
-  rounded(ctx, 9, 8, 14, 8, 5);
-  ctx.fill();
-  // visor
-  ctx.fillStyle = '#122030';
-  rounded(ctx, 9, 14, 14, 7, 3);
-  ctx.fill();
-  ctx.fillStyle = '#7ef2d0';
-  circle(ctx, 13, 17, 1.6);
-  ctx.fill();
-  circle(ctx, 19, 17, 1.6);
-  ctx.fill();
-  // feet
-  ctx.fillStyle = '#2f5f8f';
-  rounded(ctx, 8, 26, 6, 4, 2);
-  ctx.fill();
-  rounded(ctx, 18, 26, 6, 4, 2);
-  ctx.fill();
+  // Tiny pixel-art cookie mascot: a warm orange face, waving hand, and boots.
+  ctx.fillStyle = '#4a2118';
+  ctx.fillRect(8, 28, 5, 3);
+  ctx.fillRect(19, 28, 5, 3);
+  ctx.fillRect(4, 17, 4, 3);
+  ctx.fillRect(24, 11, 4, 3);
+  ctx.fillRect(26, 7, 3, 5);
+  ctx.fillRect(28, 9, 3, 3);
+  ctx.fillStyle = '#a94823';
+  ctx.fillRect(3, 18, 3, 5);
+  ctx.fillRect(24, 13, 3, 6);
+  ctx.fillStyle = '#fff3dc';
+  ctx.fillRect(27, 5, 3, 5);
+  ctx.fillRect(29, 7, 3, 4);
+  ctx.fillRect(2, 20, 4, 3);
+  ctx.fillRect(3, 22, 3, 2);
+
+  // Dark stepped rim gives the round cookie a crisp pixel outline.
+  ctx.fillStyle = '#54251b';
+  ctx.fillRect(11, 3, 10, 2);
+  ctx.fillRect(8, 5, 16, 2);
+  ctx.fillRect(6, 7, 20, 2);
+  ctx.fillRect(5, 9, 22, 13);
+  ctx.fillRect(6, 22, 20, 3);
+  ctx.fillRect(8, 25, 16, 2);
+  ctx.fillRect(11, 27, 10, 1);
+  ctx.fillStyle = '#e96b25';
+  ctx.fillRect(11, 4, 10, 1);
+  ctx.fillRect(8, 6, 16, 1);
+  ctx.fillRect(7, 8, 18, 2);
+  ctx.fillRect(6, 10, 20, 12);
+  ctx.fillRect(7, 22, 18, 2);
+  ctx.fillRect(9, 24, 14, 2);
+  ctx.fillStyle = '#ffad46';
+  ctx.fillRect(11, 5, 10, 2);
+  ctx.fillRect(8, 7, 16, 2);
+  ctx.fillRect(7, 10, 18, 3);
+  ctx.fillRect(9, 13, 14, 8);
+  ctx.fillRect(8, 21, 16, 2);
+  ctx.fillStyle = '#f28a2f';
+  ctx.fillRect(8, 13, 16, 8);
+
+  // Big bright eyes, tiny nose, blush, and a curved pixel smile.
+  ctx.fillStyle = '#fff5df';
+  ctx.fillRect(9, 13, 5, 7);
+  ctx.fillRect(18, 14, 5, 6);
+  ctx.fillStyle = '#4a2118';
+  ctx.fillRect(11, 15, 3, 5);
+  ctx.fillRect(19, 16, 3, 4);
+  ctx.fillRect(15, 20, 2, 2);
+  ctx.fillRect(12, 23, 2, 1);
+  ctx.fillRect(14, 24, 6, 1);
+  ctx.fillRect(20, 23, 2, 1);
+  ctx.fillStyle = '#ffbe72';
+  ctx.fillRect(8, 21, 3, 1);
+  ctx.fillRect(21, 21, 3, 1);
+  ctx.fillStyle = '#fff3dc';
+  ctx.fillRect(10, 14, 2, 2);
+  ctx.fillRect(19, 15, 2, 2);
 }
 
 function drawWalker(ctx: Ctx): void {

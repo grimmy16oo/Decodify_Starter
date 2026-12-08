@@ -80,7 +80,9 @@ export class GameScene extends Phaser.Scene {
   private guideState?: MovementGuideState;
   private guideLastSnapshot = '';
   private tutorialBarrier?: Phaser.GameObjects.Rectangle;
+  private tutorialBarrierWall?: Phaser.GameObjects.Rectangle;
   private tutorialBarrierCollider?: Phaser.Physics.Arcade.Collider;
+  private tutorialEnemyCollider?: Phaser.Physics.Arcade.Collider;
   easel?: MasterpieceEasel;
   private dimensionState?: DimensionState;
   private dimensionObjects = new Map<GalleryDimension, Phaser.GameObjects.GameObject[]>();
@@ -133,7 +135,9 @@ export class GameScene extends Phaser.Scene {
     this.guideState = undefined;
     this.guideLastSnapshot = '';
     this.tutorialBarrier = undefined;
+    this.tutorialBarrierWall = undefined;
     this.tutorialBarrierCollider = undefined;
+    this.tutorialEnemyCollider = undefined;
     this.easel = undefined;
     this.dimensionState = undefined;
     this.dimensionObjects.clear();
@@ -252,7 +256,9 @@ export class GameScene extends Phaser.Scene {
       this.hitstopRemaining = 0;
       this.guideState = undefined;
       this.tutorialBarrier = undefined;
+      this.tutorialBarrierWall = undefined;
       this.tutorialBarrierCollider = undefined;
+      this.tutorialEnemyCollider = undefined;
       this.tvaAmbientEmitter?.destroy();
       this.tvaAmbientEmitter = undefined;
       this.tvaZoneBgs = undefined;
@@ -980,9 +986,14 @@ export class GameScene extends Phaser.Scene {
       .setStrokeStyle(2, 0x00f5d4, 0.75)
       .setDepth(DEPTH.effects - 1);
 
-    this.physics.add.existing(barrier, true);
+    // Full-height static physics wall (y = 0..floorTopY) blocks both player jumps and enemies.
+    const barrierWall = this.add.rectangle(barrierX, floorTopY / 2, 16, floorTopY, 0x000000, 0);
+    this.physics.add.existing(barrierWall, true);
+
     this.tutorialBarrier = barrier;
-    this.tutorialBarrierCollider = this.physics.add.collider(this.player, barrier);
+    this.tutorialBarrierWall = barrierWall;
+    this.tutorialBarrierCollider = this.physics.add.collider(this.player, barrierWall);
+    this.tutorialEnemyCollider = this.physics.add.collider(this.groups.enemies, barrierWall);
 
     this.tweens.add({
       targets: barrier,
@@ -1035,13 +1046,20 @@ export class GameScene extends Phaser.Scene {
   private openTutorialBarrier(): void {
     this.tutorialBarrierCollider?.destroy();
     this.tutorialBarrierCollider = undefined;
+    this.tutorialEnemyCollider?.destroy();
+    this.tutorialEnemyCollider = undefined;
+
+    const wall = this.tutorialBarrierWall;
+    this.tutorialBarrierWall = undefined;
+    if (wall) {
+      const body = wall.body as Phaser.Physics.Arcade.StaticBody | undefined;
+      if (body) body.enable = false;
+      wall.destroy();
+    }
 
     const barrier = this.tutorialBarrier;
     this.tutorialBarrier = undefined;
     if (!barrier) return;
-
-    const body = barrier.body as Phaser.Physics.Arcade.StaticBody | undefined;
-    if (body) body.enable = false;
 
     this.burst(barrier.x, barrier.y + 32, 0x00f5d4, 12);
     this.tweens.killTweensOf(barrier);

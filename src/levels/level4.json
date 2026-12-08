@@ -37,7 +37,7 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
-      "name": "Miss Minute",
+      "name": "Cipher",
       "announceOnSpawn": true,
       "lines": [
         "Recover 3 Time Crystals and press E at both switches. Dash with Shift or X when lasers power down."

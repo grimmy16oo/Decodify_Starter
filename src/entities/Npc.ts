@@ -24,10 +24,12 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   readonly npcName: string;
   readonly npcRole: string;
+  onLinesUpdated?: (lines: readonly string[]) => void;
   private lines: string[];
   private lineIndex = 0;
   private nextTalkAt = 0;
   private readonly announceOnSpawn: boolean;
+  private companionControlled = false;
   private bubbleContainer?: Phaser.GameObjects.Container;
   private bubbleBg?: Phaser.GameObjects.Graphics;
   private bubbleText?: Phaser.GameObjects.Text;
@@ -79,6 +81,18 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
+   * Hide the static NPC visuals & overlap body when a floating companion owns
+   * display, while keeping this NPC as the data/line owner.
+   */
+  hideForCompanion(): void {
+    this.companionControlled = true;
+    this.setVisible(false);
+    this.label.setVisible(false);
+    if (this.body) this.body.enable = false;
+    this.destroyBubble();
+  }
+
+  /**
    * Replace the dialogue and restart at the first line.
    *
    * Use this for dynamic dialogue: give the NPC fallback lines in level JSON,
@@ -87,6 +101,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   setLines(lines: string[]): void {
     if (lines.length === 0) return;
     this.lines = lines;
+    this.onLinesUpdated?.(this.lines);
+    if (this.companionControlled) {
+      this.lineIndex = 0;
+      return;
+    }
     if (this.bubbleText?.scene && this.bubbleEpoch < 0) {
       this.bubbleText.setText(lines[0]);
       this.positionBubble();
@@ -98,11 +117,13 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   /** Display a companion/status line in this NPC's bubble without advancing `lines`. */
   showCompanionBubble(line: string, epoch: number): void {
+    if (this.companionControlled) return;
     this.showBubble(line, epoch);
   }
 
   /** Show the next line. Ignored if the player is still reading. */
   talk(time: number): void {
+    if (this.companionControlled) return;
     if (this.announceOnSpawn && this.lineIndex > 0) return;
     if (time < this.nextTalkAt) return;
     this.nextTalkAt = time + 1200;

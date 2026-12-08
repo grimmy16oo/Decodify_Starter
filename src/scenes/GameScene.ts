@@ -8,6 +8,7 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { CanvasPiece } from '@/entities/CanvasPiece';
+import { CipherCompanion } from '@/entities/CipherCompanion';
 import type { Coin } from '@/entities/Coin';
 import type { CorruptedBlock } from '@/entities/CorruptedBlock';
 import type { Enemy } from '@/entities/Enemy';
@@ -94,6 +95,7 @@ export class GameScene extends Phaser.Scene {
   private tutorialBarrierCollider?: Phaser.Physics.Arcade.Collider;
   private tutorialEnemyCollider?: Phaser.Physics.Arcade.Collider;
   private levelTotalCoins = 0;
+  private cipherCompanion?: CipherCompanion;
   easel?: MasterpieceEasel;
   private dimensionState?: DimensionState;
   private dimensionObjects = new Map<GalleryDimension, Phaser.GameObjects.GameObject[]>();
@@ -149,6 +151,7 @@ export class GameScene extends Phaser.Scene {
     this.tutorialBarrierWall = undefined;
     this.tutorialBarrierCollider = undefined;
     this.tutorialEnemyCollider = undefined;
+    this.cipherCompanion = undefined;
     this.easel = undefined;
     this.dimensionState = undefined;
     this.dimensionObjects.clear();
@@ -221,6 +224,7 @@ export class GameScene extends Phaser.Scene {
     this.setupMovementGuide();
     this.setupGalleryLevel();
     this.setupTvaLevel();
+    this.setupCipherCompanion();
     this.setupLevelBotDialogue();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
@@ -283,6 +287,8 @@ export class GameScene extends Phaser.Scene {
       this.tutorialBarrierWall = undefined;
       this.tutorialBarrierCollider = undefined;
       this.tutorialEnemyCollider = undefined;
+      this.cipherCompanion?.destroy();
+      this.cipherCompanion = undefined;
       this.tvaAmbientEmitter?.destroy();
       this.tvaAmbientEmitter = undefined;
       this.tvaZoneBgs = undefined;
@@ -319,6 +325,7 @@ export class GameScene extends Phaser.Scene {
       this.carryRiders();
     }
     this.clampPlayerToLevel();
+    this.cipherCompanion?.update(time, delta);
     this.updateMovementGuide(delta);
     this.updatePortals(time);
     this.updateTva(time, delta);
@@ -672,6 +679,15 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  private setupCipherCompanion(): void {
+    const npcs = this.groups.npcs.getChildren() as Npc[];
+    const cipherNpc = npcs.find((npc) => npc.npcName === 'Cipher');
+    if (!cipherNpc) return;
+
+    cipherNpc.hideForCompanion();
+    this.cipherCompanion = new CipherCompanion(this, this.player, cipherNpc);
+  }
+
   private setupLevelBotDialogue(): void {
     const bots = (this.groups.npcs.getChildren() as Npc[]).filter(
       (npc) => npc.npcRole !== 'gallery-curator',
@@ -717,7 +733,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showNpcCompanionLine(text: string, epoch: number): void {
-    if (!text || !this.groups?.npcs) return;
+    if (!text || this.dying || this.finished || this.scene.isPaused()) return;
+    if (this.cipherCompanion) {
+      this.cipherCompanion.showAdaptiveLine(text, epoch);
+      return;
+    }
+    if (!this.groups?.npcs) return;
     const npcs = this.groups.npcs.getChildren() as Npc[];
     const bot =
       npcs.find((n) => n.active && n.npcName === 'Cipher') ??
@@ -1035,6 +1056,7 @@ export class GameScene extends Phaser.Scene {
     });
     if (!alive) {
       this.dying = true;
+      this.cipherCompanion?.stopSpeaking();
       this.gameOver();
     }
   }
@@ -1227,6 +1249,7 @@ export class GameScene extends Phaser.Scene {
   private killPlayer(cause: DeathCause = 'hazard'): void {
     if (this.dying || this.finished) return;
     this.dying = true;
+    this.cipherCompanion?.stopSpeaking();
     this.resumeWorldIfPaused();
 
     this.player.kill();
@@ -1271,6 +1294,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    this.cipherCompanion?.stopSpeaking();
     gameState.clearTvaProgress();
     this.resumeWorldIfPaused();
 

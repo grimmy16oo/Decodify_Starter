@@ -35,6 +35,18 @@
   ],
   "objects": [
     {
+      "type": "npc.keeper",
+      "x": 2,
+      "y": 14,
+      "name": "Cipher",
+      "texture": "cipher",
+      "lines": [
+        "These living paintings hide four lost fragments of the gallery's masterpiece.",
+        "Press E at both portals, collect four pieces, and restore the easel.",
+        "Steady jumps beat rushing—I will be floating right behind you."
+      ]
+    },
+    {
       "type": "npc.curator",
       "x": 14,
       "y": 14,

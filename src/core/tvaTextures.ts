@@ -157,6 +157,14 @@ export function createTvaTextures(scene: Phaser.Scene): void {
       (ctx) => {
         const s = PROPS.tileSolid;
         ctx.drawImage(propsImg, s.x, s.y, s.w, s.h, 0, 0, 32, 32);
+        // Crisp rim lighting so foreground tiles stand out vividly over facility rooms
+        ctx.fillStyle = '#ffcf70';
+        ctx.fillRect(0, 0, 32, 2);
+        ctx.fillStyle = '#f28c28';
+        ctx.fillRect(0, 2, 32, 2);
+        ctx.strokeStyle = 'rgba(8, 7, 12, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0.5, 0.5, 31, 31);
       },
       true,
     );
@@ -168,6 +176,8 @@ export function createTvaTextures(scene: Phaser.Scene): void {
       (ctx) => {
         const s = PROPS.tileInterior;
         ctx.drawImage(propsImg, s.x, s.y, s.w, s.h, 0, 0, 32, 32);
+        ctx.fillStyle = 'rgba(10, 9, 14, 0.25)';
+        ctx.fillRect(0, 0, 32, 32);
       },
       true,
     );
@@ -180,6 +190,10 @@ export function createTvaTextures(scene: Phaser.Scene): void {
         ctx.clearRect(0, 0, 32, 32);
         const s = PROPS.tileOneway;
         ctx.drawImage(propsImg, s.x, s.y, s.w, s.h, 0, 0, 32, 16);
+        ctx.fillStyle = '#ffcf70';
+        ctx.fillRect(0, 0, 32, 2);
+        ctx.fillStyle = '#09080c';
+        ctx.fillRect(0, 14, 32, 3);
       },
       true,
     );
@@ -190,8 +204,12 @@ export function createTvaTextures(scene: Phaser.Scene): void {
       36,
       (ctx) => {
         ctx.clearRect(0, 0, 96, 36);
+        ctx.fillStyle = 'rgba(8, 7, 12, 0.72)';
+        ctx.fillRect(0, 1, 96, 20);
         const s = PROPS.movingPlatform;
         ctx.drawImage(propsImg, s.x, s.y, s.w, s.h, 0, 0, 96, 36);
+        ctx.fillStyle = '#ffcf70';
+        ctx.fillRect(3, 1, 90, 2);
       },
       true,
     );
@@ -422,6 +440,13 @@ export function createTvaTextures(scene: Phaser.Scene): void {
         ctx.clearRect(0, 0, 32, 32);
         const s = ENEMIES.spikes;
         ctx.drawImage(enemiesImg, s.x, s.y, s.w, s.h, 0, 0, 32, 32);
+        // Bright steel tip glints + red hazard base rim for instant silhouette clarity
+        ctx.fillStyle = '#ff4d4d';
+        ctx.fillRect(2, 23, 28, 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(6, 5, 2, 5);
+        ctx.fillRect(15, 3, 2, 6);
+        ctx.fillRect(24, 5, 2, 5);
       },
       true,
     );

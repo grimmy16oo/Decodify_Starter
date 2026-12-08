@@ -1,4 +1,4 @@
-import { GAME } from '@/config/game';
+import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
 import { Enemy } from '@/entities/Enemy';
 import type { GameScene } from '@/scenes/GameScene';
@@ -10,14 +10,15 @@ export interface SecurityDroneOptions {
 
 /**
  * Hovering TVA Security Drone: patrols fixed horizontal bounds cleanly,
- * reverses direction at walls or patrol edges, animates, and can be stomped
- * from above or deals contact damage with invulnerability frames.
+ * reverses direction at walls or patrol edges, animates with a glowing threat aura,
+ * and can be stomped from above or deals contact damage with invulnerability frames.
  */
 export class SecurityDrone extends Enemy {
   private dir = -1;
   private readonly minX: number;
   private readonly maxX: number;
   private readonly baseY: number;
+  private readonly dangerAura: Phaser.GameObjects.Arc;
   private phase = 0;
 
   constructor(
@@ -35,11 +36,18 @@ export class SecurityDrone extends Enemy {
     this.points = 150;
     this.speed = Math.max(40, options.speed ?? 88);
 
+    this.dangerAura = scene.add
+      .circle(x, y, 22, 0xff3434, 0.2)
+      .setStrokeStyle(1.5, 0xffb347, 0.6)
+      .setDepth(DEPTH.enemies - 1);
+
     scene.groups.enemies.add(this);
     this.body.setAllowGravity(false);
     this.body.setSize(30, 24);
     this.body.setOffset(9, 12);
     this.play('tva-drone-hover');
+
+    this.once('destroy', () => this.dangerAura.destroy());
   }
 
   protected tick(_time: number, delta: number): void {
@@ -59,5 +67,8 @@ export class SecurityDrone extends Enemy {
     if (Math.abs(this.y - this.baseY) > 14) {
       this.setVelocityY((this.baseY - this.y) * 3);
     }
+
+    this.dangerAura.setPosition(this.x, this.y);
+    this.dangerAura.setAlpha(0.24 + 0.16 * Math.sin(this.phase * 1.8));
   }
 }

@@ -1,4 +1,5 @@
 import { bus } from '@/core/EventBus';
+import type { TilePoint, TvaZoneId } from '@/types';
 
 /**
  * Run state that must survive a scene restart: lives, coins, score.
@@ -15,19 +16,48 @@ class GameState {
   levelCoins = 0;
   currentLevelId = '';
   tutorialCompleted = false;
+  tvaCrystals: string[] = [];
+  tvaSwitches: string[] = [];
+  tvaRespawnPoint: (TilePoint & { zone: TvaZoneId }) | null = null;
 
   startRun(levelId: string): void {
     this.lives = 3;
     this.coins = 0;
     this.score = 0;
     this.tutorialCompleted = false;
+    this.clearTvaProgress();
     this.startLevel(levelId);
   }
 
   /** Entering a new level keeps lives/score, resets per-level counters. */
   startLevel(levelId: string): void {
+    if (this.currentLevelId !== levelId) {
+      this.clearTvaProgress();
+    }
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+  }
+
+  saveTvaCheckpoint(
+    crystals: readonly string[],
+    switches: readonly string[],
+    respawn: TilePoint & { zone: TvaZoneId },
+  ): void {
+    this.tvaCrystals = [...crystals];
+    this.tvaSwitches = [...switches];
+    this.tvaRespawnPoint = { ...respawn };
+  }
+
+  consumeTvaRespawn(): (TilePoint & { zone: TvaZoneId }) | null {
+    const pt = this.tvaRespawnPoint;
+    this.tvaRespawnPoint = null;
+    return pt;
+  }
+
+  clearTvaProgress(): void {
+    this.tvaCrystals = [];
+    this.tvaSwitches = [];
+    this.tvaRespawnPoint = null;
   }
 
   addCoin(): void {
@@ -56,6 +86,7 @@ class GameState {
     this.levelCoins = 0;
     this.currentLevelId = '';
     this.tutorialCompleted = false;
+    this.clearTvaProgress();
   }
 }
 

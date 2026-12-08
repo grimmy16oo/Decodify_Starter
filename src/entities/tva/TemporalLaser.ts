@@ -23,7 +23,10 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
   private readonly orientation: 'H' | 'V';
   private readonly config: LaserConfig;
   private readonly beamSprite: Phaser.GameObjects.TileSprite;
+  private readonly beamAura: Phaser.GameObjects.Rectangle;
   private readonly warningLine: Phaser.GameObjects.Line;
+  private readonly emitterBackA: Phaser.GameObjects.Arc;
+  private readonly emitterBackB: Phaser.GameObjects.Arc;
   private readonly emitterA: Phaser.GameObjects.Image;
   private readonly emitterB: Phaser.GameObjects.Image;
   private phase: LaserPhase = 'INACTIVE';
@@ -65,9 +68,21 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
     const capBy = orientation === 'H' ? centerY : centerY + capOffset;
 
     this.warningLine = scene.add
-      .line(0, 0, capAx, capAy, capBx, capBy, 0xffb347, 0.7)
+      .line(0, 0, capAx, capAy, capBx, capBy, 0xffe066, 0.85)
       .setOrigin(0)
-      .setLineWidth(2)
+      .setLineWidth(2.5)
+      .setDepth(DEPTH.hazards)
+      .setVisible(false);
+
+    this.beamAura = scene.add
+      .rectangle(
+        centerX,
+        centerY,
+        orientation === 'H' ? lengthPx - 10 : 20,
+        orientation === 'H' ? 20 : lengthPx - 10,
+        0xff3434,
+        0.34,
+      )
       .setDepth(DEPTH.hazards)
       .setVisible(false);
 
@@ -79,6 +94,15 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
     if (orientation === 'V') {
       this.beamSprite.setAngle(90);
     }
+
+    this.emitterBackA = scene.add
+      .circle(capAx, capAy, 18, 0x09080c, 0.82)
+      .setStrokeStyle(1.5, 0xf28c28, 0.55)
+      .setDepth(DEPTH.hazards + 1);
+    this.emitterBackB = scene.add
+      .circle(capBx, capBy, 18, 0x09080c, 0.82)
+      .setStrokeStyle(1.5, 0xf28c28, 0.55)
+      .setDepth(DEPTH.hazards + 1);
 
     const offTex = orientation === 'H' ? TEX.tvaLaserHOff : TEX.tvaLaserVOff;
     this.emitterA = scene.add.image(capAx, capAy, offTex).setDepth(DEPTH.hazards + 2);
@@ -93,7 +117,10 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
 
     this.once('destroy', () => {
       this.warningLine.destroy();
+      this.beamAura.destroy();
       this.beamSprite.destroy();
+      this.emitterBackA.destroy();
+      this.emitterBackB.destroy();
       this.emitterA.destroy();
       this.emitterB.destroy();
     });
@@ -130,27 +157,36 @@ export class TemporalLaser extends Phaser.GameObjects.Rectangle {
 
     if (this.phase === 'INACTIVE') {
       this.body.enable = false;
+      this.beamAura.setVisible(false);
       this.beamSprite.setVisible(false);
       this.warningLine.setVisible(false);
       this.emitterA.clearTint();
       this.emitterB.clearTint();
+      this.emitterBackA.setStrokeStyle(1.5, 0x55515a, 0.5);
+      this.emitterBackB.setStrokeStyle(1.5, 0x55515a, 0.5);
     } else if (this.phase === 'WARNING') {
       this.body.enable = false;
+      this.beamAura.setVisible(false);
       this.beamSprite.setVisible(false);
-      const pulse = Math.floor(elapsedMs / 90) % 2 === 0;
+      const pulse = Math.floor(elapsedMs / 85) % 2 === 0;
       this.warningLine
         .setVisible(true)
-        .setStrokeStyle(pulse ? 3 : 1.5, pulse ? 0xffb347 : 0xff3434, pulse ? 0.9 : 0.45);
+        .setStrokeStyle(pulse ? 3.5 : 1.5, pulse ? 0xffe066 : 0xff4d4d, pulse ? 0.95 : 0.5);
       this.emitterA.setTint(pulse ? 0xffffff : 0xffb347);
       this.emitterB.setTint(pulse ? 0xffffff : 0xffb347);
+      this.emitterBackA.setStrokeStyle(2, 0xffb347, 0.85);
+      this.emitterBackB.setStrokeStyle(2, 0xffb347, 0.85);
     } else {
       this.body.enable = true;
       this.warningLine.setVisible(false);
+      this.beamAura.setVisible(true).setAlpha(0.28 + 0.14 * Math.sin(elapsedMs / 40));
       this.beamSprite.setVisible(true);
       this.beamSprite.tilePositionX += 2.4;
-      this.beamSprite.setAlpha(0.88 + 0.12 * Math.sin(elapsedMs / 45));
+      this.beamSprite.setAlpha(0.9 + 0.1 * Math.sin(elapsedMs / 45));
       this.emitterA.clearTint();
       this.emitterB.clearTint();
+      this.emitterBackA.setStrokeStyle(2, 0xff3434, 0.9);
+      this.emitterBackB.setStrokeStyle(2, 0xff3434, 0.9);
     }
 
     return {

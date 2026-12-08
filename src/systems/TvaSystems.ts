@@ -108,6 +108,14 @@ export class TvaMissionState {
     return this.switches.size;
   }
 
+  get crystalIds(): string[] {
+    return [...this.crystals];
+  }
+
+  get switchIds(): string[] {
+    return [...this.switches];
+  }
+
   get allCrystalsCollected(): boolean {
     return this.crystals.size >= this.totalCrystals;
   }
@@ -196,6 +204,16 @@ export class TvaMissionState {
     return { portalJustActivated: false };
   }
 
+  /** Restore crystals & switches kept across death checkpoints without resetting objectives. */
+  restoreProgress(crystalIds: readonly string[], switchIds: readonly string[]): void {
+    crystalIds.forEach((id) => this.crystals.add(id));
+    switchIds.forEach((id) => this.switches.add(id));
+    if (this.objectivesComplete) {
+      this.state = 'ACTIVE';
+      this.activatingElapsedMs = this.activatingDurationMs;
+    }
+  }
+
   private checkUnlockTransition(): void {
     if (this.objectivesComplete && this.state === 'LOCKED') {
       this.state = 'ACTIVATING';
@@ -213,4 +231,24 @@ export function tvaZoneForCol(col: number): TvaZoneId {
 
 export function tvaZoneTitle(zone: TvaZoneId): string {
   return TVA_ZONE_TITLES[zone];
+}
+
+export interface TvaRespawnPoint {
+  zone: TvaZoneId;
+  x: number;
+  y: number;
+}
+
+/**
+ * Zone fallback respawn rules when dying with lives remaining in Level 4:
+ * - Die in Zone 1 -> start of Zone 1 (3, 13)
+ * - Die in Zone 2 -> safe ledge in Zone 1 (25, 13)
+ * - Die in Zone 3 -> safe platform in Zone 2 (47, 13)
+ * - Die in Zone 4 -> safe entry of Zone 3 (75, 13)
+ */
+export function tvaRespawnPointForDeathZone(deathZone: TvaZoneId): TvaRespawnPoint {
+  if (deathZone === 2) return { zone: 1, x: 25, y: 13 };
+  if (deathZone === 3) return { zone: 2, x: 47, y: 13 };
+  if (deathZone === 4) return { zone: 3, x: 75, y: 13 };
+  return { zone: 1, x: 3, y: 13 };
 }

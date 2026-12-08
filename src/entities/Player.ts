@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { TEX } from '@/core/textures';
 import { bus } from '@/core/EventBus';
 import { DashState } from '@/systems/DashState';
 import { input } from '@/systems/InputManager';
+import { JumpState } from '@/systems/JumpState';
 import { soundSynth } from '@/systems/SoundSynth';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
@@ -22,8 +24,8 @@ export const PLAYER_ANIM = {
  * The feel comes from four things working together:
  *   1. acceleration toward a target speed (not instant velocity)
  *   2. a variable-height jump (release early to cut the jump)
- *   3. coyote time (jump shortly after leaving a ledge)
- *   4. a jump buffer (press slightly before landing)
+ *   3. coyote time and a jump buffer
+ *   4. one mid-air double jump before landing
  *
  * All numbers live in src/config/physics.ts and are live-editable with `~`.
  *
@@ -35,10 +37,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly spec: PlayerSpec;
   readonly dash = new DashState();
+  readonly jumpState = new JumpState();
   dead = false;
 
-  private coyote = 0;
-  private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
@@ -77,7 +78,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
 
     const dt = Math.min(delta, 40) / 1000;
-    const onGround = this.body.blocked.down;
+    const onGround = this.body.blocked.down || this.body.touching.down;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(
@@ -135,10 +136,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    // --- coyote time + jump buffer -------------------------------------
-    this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
-    if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
-    else this.buffer = Math.max(0, this.buffer - delta);
+    // --- coyote time, jump buffer, and double jump ----------------------
+    const jumpAction = this.jumpState.step(
+      delta,
+      onGround,
+      input.consumeJump(),
+      TUNING.coyoteMs,
+      TUNING.jumpBufferMs,
+    );
 
     // --- horizontal movement -------------------------------------------
     const target = dir * TUNING.maxRun;
@@ -146,18 +151,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
     // --- jump ------------------------------------------------------------
-    // A grounded jump wins. If there is no coyote time left, the subclass gets
-    // a chance to spend the press on an air jump instead.
-    if (this.buffer > 0) {
-      if (this.coyote > 0) {
-        this.body.setVelocityY(-TUNING.jumpVelocity);
-        this.buffer = 0;
-        this.coyote = 0;
-        this.jumpCutDone = false;
-      } else if (this.tryAirJump()) {
-        this.buffer = 0;
-        this.jumpCutDone = false;
-      }
+    if (jumpAction === 'ground') {
+      this.body.setVelocityY(-TUNING.jumpVelocity);
+      this.jumpCutDone = false;
+      soundSynth.playJump();
+    } else if (jumpAction === 'double') {
+      // Clear falling momentum so the second jump always has consistent power.
+      this.body.setVelocityY(0);
+      this.body.setVelocityY(-TUNING.jumpVelocity * TUNING.doubleJumpRatio);
+      this.jumpCutDone = false;
+      soundSynth.playDoubleJump();
+      this.playDoubleJumpEffect();
+    } else if (jumpAction === 'blocked' && this.tryAirJump()) {
+      // Keep the extension hook available to custom Player subclasses.
+      this.jumpState.clearBuffer();
+      this.jumpCutDone = false;
     }
 
     // Release early => shorter hop. Only cut once per jump.
@@ -233,14 +241,43 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * Extension hook for extra air jumps.
+   * Extension hook for air jumps beyond the built-in double jump.
    *
    * The default does nothing. Override it in a `Player` subclass, apply your
-   * own upward velocity, and return `true` when you have handled the press.
+   * own upward velocity, and return `true` when you have handled the blocked
+   * mid-air press.
    * See docs/CHALLENGES.md, challenge 8.
    */
   protected tryAirJump(): boolean {
     return false;
+  }
+
+  private playDoubleJumpEffect(): void {
+    const dust = this.scene.add.particles(this.x, this.body.bottom + 1, TEX.particle, {
+      speed: { min: 45, max: 115 },
+      angle: { min: 210, max: 330 },
+      lifespan: 260,
+      gravityY: 220,
+      scale: { start: 0.8, end: 0 },
+      alpha: { start: 1, end: 0 },
+      tint: [0xeaffff, 0x8af7ff, 0x00f5d4],
+      emitting: false,
+    });
+    dust.setDepth(DEPTH.effects - 1);
+    dust.explode(8);
+    this.scene.time.delayedCall(400, () => dust.destroy());
+
+    const scaleX = this.scaleX;
+    const scaleY = this.scaleY;
+    this.scene.tweens.add({
+      targets: this,
+      scaleX: scaleX * 0.85,
+      scaleY: scaleY * 1.15,
+      duration: 50,
+      yoyo: true,
+      ease: 'Quad.Out',
+      onComplete: () => this.setScale(scaleX, scaleY),
+    });
   }
 
   springBounce(): void {

@@ -233,8 +233,10 @@ export function createPlayer(scene: GameScene, x: number, y: number): Player {
 ```
 
 The controller in `src/entities/Player.ts` is deliberately one readable file:
-acceleration, variable jump, coyote time, jump buffer, stomp bounce, hurt
-knockback. Copy it and change one thing at a time.
+acceleration, variable jump, coyote time, jump buffer, double jump, Glitch Dash,
+stomp bounce, and hurt knockback. The default air jump is tracked by
+`JumpState`; subclasses can override `tryAirJump()` for a custom extra-air-jump
+behavior. Copy it and change one thing at a time.
 
 ### Change the size of the hero
 

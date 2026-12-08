@@ -65,7 +65,7 @@ export class PauseScene extends Phaser.Scene {
 
   private restart(): void {
     const manager = this.scene.manager;
-    gameState.clearTvaProgress();
+    gameState.restartCurrentLevel();
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
     manager.stop(SCENES.GAME);

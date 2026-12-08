@@ -80,8 +80,8 @@ export class GalleryPortal extends Phaser.Physics.Arcade.Image {
 
     const promptCopy =
       options.targetDimension === 'MAIN_HALL'
-        ? 'Press E / Up to Return to Hall'
-        : 'Press E / Up to Enter Painting';
+        ? 'Press E to Return to Hall'
+        : 'Press E to Enter Painting';
 
     this.promptText = scene.add
       .text(this.x, this.y - 110, promptCopy, {

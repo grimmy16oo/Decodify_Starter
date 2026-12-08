@@ -1,39 +1,43 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: Decode December Online Preliminary Edition
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+Decodify is a 2D Phaser 3 + TypeScript platformer built for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Expanded from the 2-level starter into a 4-level campaign featuring **Double Jump**, **Glitch Dash**, shatterable **Corrupted Blocks**, **The Living Gallery** (dimension-hopping painting puzzles with optional AI curator dialogue + offline fallback), **TVA: The Temporal Facility** (4-zone laser/drone gauntlet with switches, Time Crystals, checkpoints, and a 3-state exit portal), plus procedural Canvas 2D art and Web Audio synthesized sound effects.
 
 ## Prerequisites and quickstart
 
-Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
+Install **Node 22.12+ LTS** before running (`node -v` to verify).
 
 ```bash
 npm install
 npm run dev
 ```
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
+On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` instead (`npm.cmd install`, `npm.cmd run dev`, `npm.cmd run check`). Open the printed URL, click the canvas if needed, and press `Enter` twice to play.
 
 ## Keep the name
 
-The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
+The game preserves the required **Decodify** identity across the title screen (`TitleScene`), browser tab (`index.html`), this README heading, and `package.json`.
 
 ## Controls
 
 | Action | Keys |
 | :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Glitch Dash | `Shift` or `X` |
-| Interact (TVA Switches / Portals) | `E`, `W`, or Up |
-| Pause | `Esc` or `P` |
-| Restart level | `R` |
-| Unlock all levels (Level Select) | `U` |
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
+| Move left / right | `A` / `D` or `ArrowLeft` / `ArrowRight` |
+| Jump / Double Jump | `Space`, `W`, `Z`, or `ArrowUp` (tap again in mid-air for double jump) |
+| Down input | `S` or `ArrowDown` |
+| Glitch Dash (with i-frames + shatter) | `Shift` (`ShiftLeft` / `ShiftRight`) or `X` |
+| Interact (Portals / TVA Switches) | `E` |
+| Start / Confirm / Next Level | `Enter` |
+| Quick-Play unlocked level (Level Select) | `1`–`9` or `ArrowLeft` / `ArrowRight` + `Enter` |
+| Restart current level | `R` (or **Restart level** in Pause menu) |
+| Pause / Resume | `Esc` or `P` |
+| Quit to Level Select (from Pause menu) | `Q` |
+| **Judge shortcut:** Unlock all levels (Level Select) | `U` |
+| Live physics tuning panel | `~` (backtick) |
+| Erase saved progress (Title screen) | `R` twice on the Title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices receive on-screen `◀`, `▶`, and `⤒` touch buttons automatically via `TouchControls`. Full procedural Web Audio sound effects (jumps, double jump, Glitch Dash, shatter, tutorial chimes, portals, canvas restoration, clock ticks, lasers, Time Crystals, TVA switches, level complete) are synthesized at runtime in `src/systems/SoundSynth.ts`.
 
 ## Hackathon rules and judging
 
@@ -54,23 +58,30 @@ Touch devices get on-screen controls automatically. The base game ships silent o
 
 A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
 
-## What is in the box
+## Levels, Custom Mechanics & Runtime AI
 
-- **1-1 "First Steps"** (with an interactive 3-step movement practice guide and Ultron's silver armor sprite) and **1-2 "The Toolkit"** with Cipher's custom blue CRT mascot, plus `_template.json` for new levels.
-- **level-3 "The Living Gallery"**: Multi-dimension museum hub with Starlit Canvas & Golden Autumn painting realms, Orion's gallery-themed guidance, and canvas piece restoration.
-- **level-4 "TVA: The Temporal Facility"**: Retro-futuristic 4-zone TVA gauntlet (`TVA Reception`, `Temporal Security`, `Time Control Room`, `Temporal Escape`) featuring:
-  - 4-layer procedural pixel-art parallax facility (metallic architecture, animated analog clocks, flickering CRT monitors, fluorescent orange light pillars, ambient motes).
-  - **Time Crystals (3)** & **TVA Control Switches (2)** wired to moving platforms and the 3-state **Temporal Exit Portal** (`Locked -> Activating -> Active`).
-  - Timed **Temporal Laser Scanners** (`WARNING -> ACTIVE -> INACTIVE` cycle with invulnerability frames on hit) and patrolling **Security Drones**.
-  - Dedicated HUD objective strip (`TIME CRYSTALS: 0/3`, `SWITCHES: 0/2`, persistent Zone indicator, dynamic objectives, sector gateways) and Web Audio procedural SFX (`SoundSynth.ts`).
-  - Zone checkpoint respawns preserve crystal & switch progress (`Zone 2 -> Zone 1`, `Zone 3 -> Zone 2`, `Zone 4 -> Zone 3`).
-  - Miss Minute appears beside the safe start and gives a one-time briefing on level load: collect the Time Crystals, activate switches with `E`, and dash with `Shift` / `X` when lasers power down. The spawn begins grounded, with the two nearest opening coins removed for a clearer first approach.
-- **Procedural canvas art** in `src/core/textures.ts`, `src/core/galleryTextures.ts`, and `src/core/tvaTextures.ts`.
-- **Asset credit:** Ultron’s silver armor, the orange pixel mascot used by Bit and Miss Minute, and Cipher's blue monitor-bot sprite are drawn procedurally in `src/core/textures.ts` based on user-provided Gemini-generated reference images (Google Gemini).
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+- **1-1 "First Steps"** (`src/levels/world1/1-1.json`): Expanded starter level with an interactive 3-step spawn movement tutorial (`MovementGuideState` + `MovementGuideOverlay`), tutorial energy barrier, coin arcs, stompable walkers, spring launch, and **Ultron** greeting NPC.
+- **1-2 "The Toolkit"** (`src/levels/world1/1-2.json`): Introduces **Glitch Dash** (`Shift`/`X`, `DashState` with afterimage ghosts and invulnerability frames), shatterable **Corrupted Blocks** (`CorruptedBlock` that grant air-dash refresh & bounce), moving platforms, and **Cipher** NPC.
+- **level-3 "The Living Gallery"** (`src/levels/level3.json`): Custom 3-zone painting-world level (`MAIN_HALL`, `STARRY_NIGHT`, `GOLDEN_AUTUMN`) with `E`-activated **Gallery Portals** (`GalleryPortal`), dimension-specific platforms/hazards (`DimensionPlatform`, `DimensionHazard`), **4 Missing Canvas Pieces** (`CanvasPiece`), an interactive **Masterpiece Easel** (`MasterpieceEasel`) to unlock the exit, **Orion** (`npc.curator`), and procedural SFX.
+- **level-4 "TVA: The Temporal Facility"** (`src/levels/level4.json`): Continuous 4-zone TVA challenge (`ZONE 1 · TVA RECEPTION`, `ZONE 2 · TEMPORAL SECURITY`, `ZONE 3 · TIME CONTROL ROOM`, `ZONE 4 · TEMPORAL ESCAPE`) featuring:
+  - Distinct per-zone parallax backgrounds, subtle floating amber motes, and colored vertical zone divider beams (`Zone 1`–`Zone 4`).
+  - **Miss Minute** (`npc.keeper`) spawns beside the start with an automatic one-time briefing.
+  - **Time Crystals (`3`)** & single-use **`E`-activated TVA Control Switches (`2`)** wired to unlock power-gated `MovingPlatform`s (`Switch 1`) and the 3-state **Temporal Exit Portal** (`LOCKED -> ACTIVATING -> ACTIVE`).
+  - Timed **Temporal Laser Scanners** (`INACTIVE -> WARNING -> ACTIVE` cycle with telegraphing and hit invulnerability frames) and patrolling **Security Drones** (`SecurityDrone`).
+  - Zone-based death checkpoints (`Zone 2 -> Zone 1`, `Zone 3 -> Zone 2`, `Zone 4 -> Zone 3`) preserving collected crystals and switches, while manual `R` / Pause restarts reset level progress cleanly (`GameState.restartCurrentLevel()`).
+  - Dedicated HUD objective strip (`TIME CRYSTALS: 0/3`, `SWITCHES: 0/2`, active Zone pill, dynamic objectives) and Web Audio SFX (`SoundSynth.ts`).
+- **Live & Offline AI Behavior (Track E — `src/ai/client.ts`):**
+  - When playing **Level 3** in `MAIN_HALL`, `GameScene.refreshCuratorDialogue()` calls `askLines()` non-blockingly against `VITE_AI_BASE_URL` (default `/llm/v1`), `VITE_AI_API_KEY`, and `VITE_AI_MODEL` (via `.env.local`, never committed, zero hardcoded keys, `25s` timeout) to generate dynamic progress-aware poetic hints for **Orion**.
+  - **Offline fallback:** If `.env.local` is absent or the LLM gateway is stopped/unreachable/times out, `askLines()` resolves to `null`, `GameScene` marks `aiOffline = true`, and Orion immediately uses deterministic, progress-aware `fallbackLines` from `DimensionState.buildCuratorHints()` so gameplay never stalls or crashes.
+- **Physics, Tuning & Validation:** `JumpState` (coyote time, jump buffer, mid-air double jump), `DashState`, live `~` `TuningPanel` persisted to `localStorage`, and `npm run validate` (`validateLevel`).
+
+## Asset Credits & Attribution
+
+- **Custom Level 3 & Level 4 Visuals (`public/assets/`):** `bg_gallery_hall_two_portals.jpg`, `bg_painting_world.jpg`, `bg_autumn_painting.jpg`, `gallery_props.png`, `tva_bg_reception.jpg`, `tva_bg_security.jpg`, `tva_bg_control.jpg`, `tva_enemies_sheet.png`, and `tva_props_sheet.png` are custom pixel-art assets created/generated with AI image generation tooling (Google Gemini) for this submission, paired with automatic procedural Canvas 2D fallbacks in [`src/core/galleryTextures.ts`](src/core/galleryTextures.ts) and [`src/core/tvaTextures.ts`](src/core/tvaTextures.ts).
+- **Procedural Canvas 2D Art (`src/core/textures.ts`):** In-game hero sprite strip, tiles, coins, spikes, springs, `CorruptedBlock`, `Ultron` silver-armor NPC, `Cipher` blue monitor-bot sprite, `Bit` & `Miss Minute` orange mascot sprite (drawn procedurally from custom Gemini-generated reference sheets), and particles are generated directly on HTML5 Canvas at boot.
+- **Starter Kit Demo Sprites (`public/assets/`):** `demo-hero.png`, `demo-npc.png`, and `demo-enemy.png` are bundled from the official Decodify workshop starter repository.
+- **Audio (`src/systems/SoundSynth.ts`):** All sound effects are procedurally synthesized in-browser via the Web Audio API (no external audio assets or third-party licenses required).
+- **Typography:** Built-in system UI and monospace font stacks (`Trebuchet MS`, `system-ui`, `ui-monospace`, `Cascadia Mono`, `Menlo`) configured in [`src/config/game.ts`](src/config/game.ts).
 
 ## Project map
 
@@ -78,23 +89,28 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 src/
   main.ts                 Phaser config + scene list
   types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
+  ai/client.ts            OpenAI-compatible /v1 client used by Level 3 (with offline fallback)
+  config/                 game constants, depth layers, physics tuning, visual themes
+  core/                   EventBus, entity registry, procedural art (textures, gallery, tva), animations
+  content/                hero spec + entity registrations (coins, enemies, portals, TVA objects)
   data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
-  ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
+  entities/               Player, Enemy, Walker, SecurityDrone, Npc, Coin, CorruptedBlock,
+                          GalleryPortal, CanvasPiece, MasterpieceEasel, MovingPlatform, tva/*
+  levels/                 worlds.ts, world1/*.json, level3.json, level4.json
+  scenes/                 Boot, Preload, Title, LevelSelect, Game, Hud, Pause, Result
+  systems/                InputManager, JumpState, DashState, MovementGuideState, DimensionState,
+                          TvaSystems, LevelManager, SaveManager, GameState, SoundSynth
+  ui/                     Button, TuningPanel, MovementGuideOverlay, TouchControls
+  utils/                  math, corruptedBlock, level validation
 public/
-  assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
+  assets/                 custom Level 3/4 backgrounds & sheets + starter demo PNGs
+  audio/                  optional audio placeholder notes (all SFX generated via Web Audio)
 scripts/
   validate-levels.ts      level JSON validator
   verify-submission.ts    one-command pre-submission check (npm run check)
+tests/
+  unit/                   Vitest unit tests (50+ tests covering mechanics, validation, saves)
+  e2e/                    Playwright smoke tests
 docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEVEL_FORMAT.md, TUNING.md, ASSETS.md, Decodify_Problem_Statement.pdf
 ```
 

@@ -474,7 +474,7 @@ export class GameScene extends Phaser.Scene {
 
     this.curatorNpc = this.groups.npcs
       .getChildren()
-      .find((obj) => (obj as Npc).npcName === 'Ghost Curator') as Npc | undefined;
+      .find((obj) => (obj as Npc).npcRole === 'gallery-curator') as Npc | undefined;
 
     if (this.level.goal) {
       this.level.goal.setAlpha(0.35).setTint(0x9fb4cc);

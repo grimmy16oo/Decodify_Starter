@@ -39,7 +39,7 @@ export interface PieceCollectResult {
  * Pure, framework-free state machine for Level 3 ("The Living Gallery").
  *
  * Tracks the active painting dimension, collected canvas pieces (0..4),
- * masterpiece restoration state, and dynamic Ghost Curator hints.
+ * masterpiece restoration state, and dynamic Orion hints.
  */
 export class DimensionState {
   currentDimension: GalleryDimension = 'MAIN_HALL';
@@ -121,7 +121,7 @@ export class DimensionState {
     if (this.allCollected) {
       return {
         prompt:
-          'You are Ghost Curator in Decodify. The player collected all 4/4 missing canvas pieces. Write 3 short poetic lines (max 12 words each) telling them the Unfinished Masterpiece Easel is ready to restore and unlock the gallery exit. No numbering or quotes.',
+          'You are Orion in Decodify. The player collected all 4/4 missing canvas pieces. Write 3 short poetic lines (max 12 words each) telling them the Unfinished Masterpiece Easel is ready to restore and unlock the gallery exit. No numbering or quotes.',
         fallbackLines: [
           'All four missing canvas fragments shine in your hands!',
           'Approach the Easel on the right to restore the Masterpiece.',
@@ -146,7 +146,7 @@ export class DimensionState {
     }
 
     return {
-      prompt: `You are Ghost Curator in Decodify, a 2D platformer set in a living art gallery. Currently the player still needs ${summary}. Write 3 short mysterious helpful lines (max 12 words each) guiding them toward the remaining painting portal(s). No numbering or quotes.`,
+      prompt: `You are Orion in Decodify, a 2D platformer set in a living art gallery. Currently the player still needs ${summary}. Write 3 short mysterious helpful lines (max 12 words each) guiding them toward the remaining painting portal(s). No numbering or quotes.`,
       fallbackLines,
     };
   }

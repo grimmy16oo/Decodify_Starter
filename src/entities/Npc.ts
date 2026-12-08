@@ -6,8 +6,11 @@ import type { GameScene } from '@/scenes/GameScene';
 export interface NpcOptions {
   name: string;
   lines: string[];
+  role?: string;
   /** Optional texture key. Defaults to the built-in robot. */
   texture?: string;
+  /** Show the first line immediately when the level loads, without repeating it. */
+  announceOnSpawn?: boolean;
 }
 
 /**
@@ -20,16 +23,20 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.StaticBody;
 
   readonly npcName: string;
+  readonly npcRole: string;
   private lines: string[];
   private lineIndex = 0;
   private nextTalkAt = 0;
+  private readonly announceOnSpawn: boolean;
   private bubble?: Phaser.GameObjects.Text;
   private label: Phaser.GameObjects.Text;
 
   constructor(scene: GameScene, x: number, y: number, options: NpcOptions) {
     super(scene, x, y, options.texture ?? TEX.npc);
     this.npcName = options.name;
+    this.npcRole = options.role ?? '';
     this.lines = options.lines.length > 0 ? options.lines : ['...'];
+    this.announceOnSpawn = options.announceOnSpawn ?? false;
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
@@ -52,6 +59,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       this.label.destroy();
       this.bubble?.destroy();
     });
+
+    if (this.announceOnSpawn) this.talk(scene.time.now);
   }
 
   /**
@@ -68,6 +77,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   /** Show the next line. Ignored if the player is still reading. */
   talk(time: number): void {
+    if (this.announceOnSpawn && this.lineIndex > 0) return;
     if (time < this.nextTalkAt) return;
     this.nextTalkAt = time + 1200;
 

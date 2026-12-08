@@ -85,6 +85,7 @@ registerEntity('npc.keeper', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
+    announceOnSpawn: spec.announceOnSpawn === true,
     // Optional: `"texture": "npc-smith"` in level JSON after preloading
     // `assets/npc-smith.png`. See docs/CHARACTERS.md.
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
@@ -93,7 +94,8 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 registerEntity('npc.curator', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {
-    name: String(spec.name ?? 'Ghost Curator'),
+    name: String(spec.name ?? 'Orion'),
+    role: 'gallery-curator',
     lines: Array.isArray(spec.lines)
       ? spec.lines.map(String)
       : [

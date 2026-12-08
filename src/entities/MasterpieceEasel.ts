@@ -14,7 +14,7 @@ export class MasterpieceEasel extends Phaser.Physics.Arcade.Image {
 
   restored = false;
   private readonly label: Phaser.GameObjects.Text;
-  private readonly aura: Phaser.GameObjects.Rectangle;
+  private readonly aura: Phaser.GameObjects.Ellipse;
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y + GAME.TILE_SIZE / 2, TEX.galleryEaselUnfinished);
@@ -27,8 +27,7 @@ export class MasterpieceEasel extends Phaser.Physics.Arcade.Image {
     this.body.setOffset(6, 16);
 
     this.aura = scene.add
-      .rectangle(this.x, this.y - 48, 68, 92, 0xffd166, 0.08)
-      .setStrokeStyle(2, 0x9fb4cc, 0.4)
+      .ellipse(this.x, this.y - 42, 74, 86, 0xffd166, 0.07)
       .setDepth(DEPTH.items - 1);
 
     this.label = scene.add
@@ -59,8 +58,8 @@ export class MasterpieceEasel extends Phaser.Physics.Arcade.Image {
     if (this.restored) return;
     this.restored = true;
     this.setTexture(TEX.galleryEaselComplete);
-    this.aura.setFillStyle(0xffd166, 0.25);
-    this.aura.setStrokeStyle(2, 0x5ef29c, 0.9);
+    this.aura.setFillStyle(0xffd166, 0.22);
+    this.aura.setStrokeStyle(0);
     this.label.setText('Masterpiece Restored!').setColor('#b7f0c8');
 
     this.scene.tweens.add({

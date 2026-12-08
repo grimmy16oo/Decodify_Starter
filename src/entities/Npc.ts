@@ -28,7 +28,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private lineIndex = 0;
   private nextTalkAt = 0;
   private readonly announceOnSpawn: boolean;
-  private bubble?: Phaser.GameObjects.Text;
+  private bubbleContainer?: Phaser.GameObjects.Container;
+  private bubbleBg?: Phaser.GameObjects.Graphics;
+  private bubbleText?: Phaser.GameObjects.Text;
+  private bubbleTimer?: Phaser.Time.TimerEvent;
+  private bubbleEpoch = -1;
   private label: Phaser.GameObjects.Text;
 
   constructor(scene: GameScene, x: number, y: number, options: NpcOptions) {
@@ -57,10 +61,21 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
     this.once('destroy', () => {
       this.label.destroy();
-      this.bubble?.destroy();
+      this.destroyBubble();
     });
 
     if (this.announceOnSpawn) this.talk(scene.time.now);
+  }
+
+  override preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    if (this.bubbleContainer?.scene) {
+      this.positionBubble();
+    }
+  }
+
+  getLines(): readonly string[] {
+    return this.lines;
   }
 
   /**
@@ -72,7 +87,18 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   setLines(lines: string[]): void {
     if (lines.length === 0) return;
     this.lines = lines;
-    this.lineIndex = 0;
+    if (this.bubbleText?.scene && this.bubbleEpoch < 0) {
+      this.bubbleText.setText(lines[0]);
+      this.positionBubble();
+      this.lineIndex = 1;
+    } else {
+      this.lineIndex = 0;
+    }
+  }
+
+  /** Display a companion/status line in this NPC's bubble without advancing `lines`. */
+  showCompanionBubble(line: string, epoch: number): void {
+    this.showBubble(line, epoch);
   }
 
   /** Show the next line. Ignored if the player is still reading. */
@@ -83,47 +109,167 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
-    this.showBubble(line);
+    this.showBubble(line, -1);
   }
 
-  private showBubble(line: string): void {
-    this.bubble?.destroy();
+  private showBubble(line: string, epoch: number): void {
+    if (!this.scene) return;
 
-    const bubble = this.scene.add
-      .text(this.x, this.y - 24, line, {
+    if (
+      epoch >= 0 &&
+      this.bubbleEpoch === epoch &&
+      this.bubbleContainer?.scene &&
+      this.bubbleText?.scene
+    ) {
+      this.bubbleText.setText(line);
+      this.positionBubble();
+      this.scheduleBubbleFade(this.bubbleContainer);
+      return;
+    }
+
+    this.destroyBubble();
+    this.bubbleEpoch = epoch;
+
+    const bg = this.scene.add.graphics();
+    const text = this.scene.add
+      .text(0, 0, line, {
         fontFamily: GAME.FONT,
         fontSize: '12px',
-        color: '#0d1117',
-        backgroundColor: '#f4f8ff',
-        padding: { x: 8, y: 6 },
+        color: '#eaf3ff',
         align: 'center',
-        wordWrap: { width: 200 },
+        wordWrap: { width: 220 },
       })
-      .setOrigin(0.5, 1)
-      .setDepth(DEPTH.npcs + 1)
-      .setAlpha(0);
+      .setOrigin(0.5);
 
-    this.bubble = bubble;
+    const container = this.scene.add
+      .container(0, 0, [bg, text])
+      .setScrollFactor(0)
+      .setDepth(DEPTH.effects + 1)
+      .setAlpha(0)
+      .setScale(0.94);
+
+    this.bubbleContainer = container;
+    this.bubbleBg = bg;
+    this.bubbleText = text;
+    this.positionBubble();
 
     this.scene.tweens.add({
-      targets: bubble,
+      targets: container,
       alpha: 1,
-      y: bubble.y - 6,
+      scaleX: 1,
+      scaleY: 1,
       duration: 140,
       ease: 'Back.easeOut',
     });
 
-    this.scene.time.delayedCall(3600, () => {
-      if (this.bubble !== bubble) return;
+    this.scheduleBubbleFade(container);
+  }
+
+  private scheduleBubbleFade(container: Phaser.GameObjects.Container): void {
+    this.bubbleTimer?.remove(false);
+    this.bubbleTimer = this.scene.time.delayedCall(3600, () => {
+      if (this.bubbleContainer !== container || !container.scene) return;
       this.scene.tweens.add({
-        targets: bubble,
+        targets: container,
         alpha: 0,
         duration: 200,
         onComplete: () => {
-          if (this.bubble === bubble) this.bubble = undefined;
-          bubble.destroy();
+          if (this.bubbleContainer === container) {
+            this.bubbleContainer = undefined;
+            this.bubbleBg = undefined;
+            this.bubbleText = undefined;
+            this.bubbleEpoch = -1;
+          }
+          if (container.scene) container.destroy();
         },
       });
     });
+  }
+
+  private positionBubble(): void {
+    if (!this.bubbleContainer || !this.bubbleBg || !this.bubbleText || !this.scene) return;
+    const cam = this.scene.cameras.main;
+    const npcScreenX = this.x - cam.scrollX;
+    const npcScreenY = this.y - cam.scrollY;
+
+    const boxW = Math.max(64, Math.ceil(this.bubbleText.width) + 20);
+    const boxH = Math.max(28, Math.ceil(this.bubbleText.height) + 14);
+
+    const screenX = Math.max(130, Math.min(GAME.WIDTH - 130, npcScreenX));
+    const aboveBottomY = npcScreenY - 24;
+    const aboveTopY = aboveBottomY - boxH;
+    const placeBelow = aboveTopY < 70 || npcScreenY < 100;
+
+    const boxTopY = placeBelow
+      ? Math.min(GAME.HEIGHT - boxH - 14, Math.max(70, npcScreenY + 34))
+      : Math.max(70, aboveTopY);
+
+    this.bubbleContainer.setPosition(Math.round(screenX), Math.round(boxTopY));
+
+    const pointerOffsetX = Math.max(
+      -boxW / 2 + 12,
+      Math.min(boxW / 2 - 12, npcScreenX - screenX),
+    );
+    this.drawBubbleShape(this.bubbleBg, boxW, boxH, pointerOffsetX, placeBelow);
+    this.bubbleText.setPosition(0, boxH / 2);
+  }
+
+  private drawBubbleShape(
+    g: Phaser.GameObjects.Graphics,
+    w: number,
+    h: number,
+    pointerX: number,
+    pointUp: boolean,
+  ): void {
+    g.clear();
+    g.fillStyle(0x0b1220, 0.92);
+    g.lineStyle(1.5, 0x7aa2d4, 0.95);
+    g.fillRoundedRect(-w / 2, 0, w, h, 8);
+    g.strokeRoundedRect(-w / 2, 0, w, h, 8);
+
+    const pointerHalfW = 6;
+    const pointerH = 8;
+    if (pointUp) {
+      g.fillTriangle(
+        pointerX - pointerHalfW,
+        1,
+        pointerX + pointerHalfW,
+        1,
+        pointerX,
+        -pointerH,
+      );
+      g.beginPath();
+      g.moveTo(pointerX - pointerHalfW, 0);
+      g.lineTo(pointerX, -pointerH);
+      g.lineTo(pointerX + pointerHalfW, 0);
+      g.strokePath();
+    } else {
+      g.fillTriangle(
+        pointerX - pointerHalfW,
+        h - 1,
+        pointerX + pointerHalfW,
+        h - 1,
+        pointerX,
+        h + pointerH,
+      );
+      g.beginPath();
+      g.moveTo(pointerX - pointerHalfW, h);
+      g.lineTo(pointerX, h + pointerH);
+      g.lineTo(pointerX + pointerHalfW, h);
+      g.strokePath();
+    }
+  }
+
+  private destroyBubble(): void {
+    this.bubbleTimer?.remove(false);
+    this.bubbleTimer = undefined;
+    if (this.bubbleContainer?.scene) {
+      this.scene.tweens.killTweensOf(this.bubbleContainer);
+      this.bubbleContainer.destroy();
+    }
+    this.bubbleContainer = undefined;
+    this.bubbleBg = undefined;
+    this.bubbleText = undefined;
+    this.bubbleEpoch = -1;
   }
 }

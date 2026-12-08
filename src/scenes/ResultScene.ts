@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
+import { TEX } from '@/core/textures';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { dialogueManager } from '@/systems/DialogueManager';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
@@ -57,7 +59,7 @@ export class ResultScene extends Phaser.Scene {
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, complete ? 222 : 236, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
@@ -71,7 +73,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          302,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -81,6 +83,52 @@ export class ResultScene extends Phaser.Scene {
         )
         .setOrigin(0.5)
         .setDepth(DEPTH.overlay);
+    }
+
+    const cipherEntry = dialogueManager.getResultLine();
+    if (cipherEntry) {
+      const y = complete ? 344 : 328;
+      const width = 520;
+      const height = complete ? 44 : 48;
+      this.add
+        .rectangle(GAME.WIDTH / 2, y, width, height, 0x0b1220, 0.72)
+        .setStrokeStyle(1.5, 0x00f5d4, 0.65)
+        .setDepth(DEPTH.overlay);
+
+      if (this.textures.exists(TEX.cipher)) {
+        this.add
+          .image(GAME.WIDTH / 2 - width / 2 + 26, y, TEX.cipher)
+          .setScale(0.9)
+          .setDepth(DEPTH.overlay);
+      }
+
+      this.add
+        .text(GAME.WIDTH / 2 - width / 2 + 52, y - 12, 'CIPHER', {
+          fontFamily: GAME.MONO,
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#00f5d4',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
+
+      const cipherLabel = this.add
+        .text(GAME.WIDTH / 2 - width / 2 + 52, y + 6, cipherEntry.text, {
+          fontFamily: GAME.FONT,
+          fontSize: '13px',
+          color: '#eaf3ff',
+          wordWrap: { width: width - 68 },
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
+
+      const offCipher = bus.on('cipher:say', ({ text, epoch, target }) => {
+        if (target !== 'result') return;
+        if (epoch === cipherEntry.epoch && cipherLabel.scene) {
+          cipherLabel.setText(text);
+        }
+      });
+      this.events.once('shutdown', offCipher);
     }
 
     if (complete && next) {

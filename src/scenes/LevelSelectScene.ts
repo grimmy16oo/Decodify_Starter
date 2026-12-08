@@ -112,7 +112,7 @@ export class LevelSelectScene extends Phaser.Scene {
     frame.setStrokeStyle(2, 0xffffff, 0.2);
 
     const number = this.add
-      .text(0, -height / 2 + 8, level.id, {
+      .text(0, -height / 2 + 14, `Level ${localIndex + 1}`, {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#9fb4cc',
@@ -120,27 +120,29 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
 
     const name = this.add
-      .text(0, -22, level.name, {
+      .text(0, -34, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: count <= 3 ? '22px' : '19px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
-        wordWrap: { width: width - 30 },
+        lineSpacing: 3,
+        wordWrap: { width: width - 24 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5, 0);
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 26, best ? `best ${best.coins} coins · ${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: '11px',
         color: '#b9c9dd',
         align: 'center',
+        wordWrap: { width: width - 20 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5, 0);
 
     const badge = this.add
-      .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 22, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         fontStyle: 'bold',

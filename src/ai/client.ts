@@ -1,19 +1,19 @@
 /**
- * Optional reference client for FreeLLMAPI or any OpenAI-compatible `/v1` gateway.
+ * Optional AI client for the native Gemini REST API (via Vite `/gemini` proxy)
+ * or any OpenAI-compatible `/v1` gateway (`/llm/v1`).
  *
- * The default target is FreeLLMAPI (https://freellmapi.co) at
- * `http://localhost:3001/v1`, or any OpenAI-compatible endpoint set via
- * `.env.local`. Nothing imports this module by default, so the starter stays
- * fully offline unless you wire it in.
+ * Authentication for Gemini (`x-goog-api-key`) is injected server-side by the
+ * Vite dev proxy from `GEMINI_API_KEY` in `.env.local` — never put an API key
+ * in `VITE_*` env vars or frontend code.
  *
  * Rules for the optional AI track (see docs/AI.md):
- *   1. read the endpoint and key from env, never hardcode them;
+ *   1. read only non-secret config in frontend code; keep keys server-side;
  *   2. always keep a non-AI fallback;
  *   3. never await a model call inside the game loop.
  */
 
-const DEFAULT_BASE_URL = '/llm/v1';
-const DEFAULT_MODEL = 'auto';
+const DEFAULT_BASE_URL = '/gemini/v1beta';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const REQUEST_TIMEOUT_MS = 25_000;
 
 export interface AiConfig {
@@ -37,34 +37,92 @@ interface ChatCompletion {
   choices?: Array<{ message?: { content?: string } }>;
 }
 
+interface GeminiGenerateContentResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+}
+
 function env(key: string): string | undefined {
   const value: unknown = import.meta.env?.[key];
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+function isGeminiBaseUrl(baseUrl: string): boolean {
+  const normalized = baseUrl.toLowerCase();
+  return (
+    (normalized.includes('/gemini') || normalized.includes('generativelanguage.googleapis.com')) &&
+    !normalized.includes('/openai')
+  );
+}
+
 export function aiConfig(): AiConfig {
   return {
     baseUrl: env('VITE_AI_BASE_URL') ?? DEFAULT_BASE_URL,
-    apiKey: env('VITE_AI_API_KEY') ?? '',
+    apiKey: '',
     model: env('VITE_AI_MODEL') ?? DEFAULT_MODEL,
   };
 }
 
 /**
- * Ask the gateway for plain text. Returns `null` for every failure (offline,
- * CORS, timeout, bad status, empty reply) so callers can fall back silently.
+ * Ask the configured AI endpoint for plain text. Returns `null` for every
+ * failure (offline, CORS, timeout, bad status, empty reply) so callers can
+ * fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
   const { baseUrl, apiKey, model } = aiConfig();
+  const normalizedBase = baseUrl.replace(/\/+$/, '');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const messages: ChatMessage[] = [];
-  if (options.system) messages.push({ role: 'system', content: options.system });
-  messages.push({ role: 'user', content: prompt });
-
   try {
-    const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+    if (isGeminiBaseUrl(normalizedBase)) {
+      const payload: {
+        systemInstruction?: { parts: Array<{ text: string }> };
+        contents: Array<{ role: 'user'; parts: Array<{ text: string }> }>;
+        generationConfig: { temperature: number };
+      } = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: options.temperature ?? 0.7,
+        },
+      };
+      if (options.system) {
+        payload.systemInstruction = { parts: [{ text: options.system }] };
+      }
+
+      const response = await fetch(
+        `${normalizedBase}/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        },
+      );
+
+      if (!response.ok) return null;
+
+      const data = (await response.json()) as GeminiGenerateContentResponse;
+      const parts = data.candidates?.[0]?.content?.parts;
+      if (!Array.isArray(parts)) return null;
+
+      const text = parts
+        .map((part) => (typeof part.text === 'string' ? part.text : ''))
+        .join('')
+        .trim();
+      return text !== '' ? text : null;
+    }
+
+    const messages: ChatMessage[] = [];
+    if (options.system) messages.push({ role: 'system', content: options.system });
+    messages.push({ role: 'user', content: prompt });
+
+    const response = await fetch(`${normalizedBase}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

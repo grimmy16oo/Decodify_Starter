@@ -1,4 +1,5 @@
 import { bus } from '@/core/EventBus';
+import { dialogueManager } from '@/systems/DialogueManager';
 import type { TilePoint, TvaZoneId } from '@/types';
 
 /**
@@ -26,6 +27,7 @@ class GameState {
     this.score = 0;
     this.tutorialCompleted = false;
     this.clearTvaProgress();
+    dialogueManager.reset();
     this.startLevel(levelId);
   }
 
@@ -87,6 +89,7 @@ class GameState {
     this.currentLevelId = '';
     this.tutorialCompleted = false;
     this.clearTvaProgress();
+    dialogueManager.reset();
   }
 }
 

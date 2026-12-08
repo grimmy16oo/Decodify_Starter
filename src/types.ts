@@ -98,6 +98,7 @@ export interface GameEvents {
     portalState: TvaPortalState;
   };
   'tva:zone': { zone: TvaZoneId; title: string };
+  'cipher:say': { text: string; epoch: number; target?: 'hud' | 'result' };
 }
 
 /** Result handed to the ResultScene. */

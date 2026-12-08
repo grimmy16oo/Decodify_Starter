@@ -126,7 +126,7 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, data.isTva ? 104 : 66, '', {
+      .text(GAME.WIDTH / 2, data.isTva ? 96 : 60, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
@@ -136,7 +136,7 @@ export class HudScene extends Phaser.Scene {
         wordWrap: { width: data.isGallery || data.isTva ? 540 : 620 },
       })
       .setOrigin(0.5, 0)
-      .setDepth(DEPTH.hud)
+      .setDepth(DEPTH.hud + 2)
       .setAlpha(0);
 
     this.refreshStats();

@@ -29,6 +29,20 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       open: false,
       proxy: {
+        // Native Gemini REST API proxy: reads GEMINI_API_KEY only in Node and
+        // injects `x-goog-api-key` server-side so no key reaches the browser.
+        '/gemini': {
+          target: 'https://generativelanguage.googleapis.com',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/gemini/, ''),
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => {
+              if (env.GEMINI_API_KEY) {
+                proxyReq.setHeader('x-goog-api-key', env.GEMINI_API_KEY);
+              }
+            });
+          },
+        },
         // Optional AI track: lets the browser reach a local OpenAI-compatible
         // gateway (FreeLLMAPI) without CORS. The base game never calls it.
         // Set FREELLMAPI_URL in `.env.local` to point at your gateway.

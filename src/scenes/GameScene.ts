@@ -23,6 +23,7 @@ import type { TimeCrystal } from '@/entities/tva/TimeCrystal';
 import type { TvaSwitch } from '@/entities/tva/TvaSwitch';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { DimensionState, zoneBoundsFor, type GalleryDimension } from '@/systems/DimensionState';
+import { dialogueManager, type DeathCause } from '@/systems/DialogueManager';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -59,6 +60,15 @@ interface GameSceneData {
   levelId?: string;
 }
 
+const BOT_PERSONALITIES: Record<string, string> = {
+  Ultron: 'calculating, dryly witty, yet surprisingly helpful Meadow Sector sentinel bot',
+  Bit: 'friendly, upbeat Meadow Sector guide bot',
+  Cipher: 'mysterious, intelligent, slightly sarcastic, and encouraging AI companion',
+  'Miss Minute': 'brisk, sharp-tongued temporal facility keeper bot',
+};
+
+const botDialogueCache = new Map<string, string[]>();
+
 /**
  * The level scene: builds the world, owns the player, and resolves every
  * interaction (collect, stomp, hurt, bounce, finish).
@@ -83,6 +93,7 @@ export class GameScene extends Phaser.Scene {
   private tutorialBarrierWall?: Phaser.GameObjects.Rectangle;
   private tutorialBarrierCollider?: Phaser.Physics.Arcade.Collider;
   private tutorialEnemyCollider?: Phaser.Physics.Arcade.Collider;
+  private levelTotalCoins = 0;
   easel?: MasterpieceEasel;
   private dimensionState?: DimensionState;
   private dimensionObjects = new Map<GalleryDimension, Phaser.GameObjects.GameObject[]>();
@@ -195,6 +206,7 @@ export class GameScene extends Phaser.Scene {
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    this.levelTotalCoins = this.groups.coins.getLength();
 
     const respawnPt = def.id === 'level-4' ? gameState.consumeTvaRespawn() : null;
     const spawnTile = respawnPt ? { x: respawnPt.x, y: respawnPt.y } : def.playerStart;
@@ -209,6 +221,7 @@ export class GameScene extends Phaser.Scene {
     this.setupMovementGuide();
     this.setupGalleryLevel();
     this.setupTvaLevel();
+    this.setupLevelBotDialogue();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     const tvaInit = this.tvaMission
@@ -249,9 +262,20 @@ export class GameScene extends Phaser.Scene {
 
     this.bindKeys();
 
+    const pendingCipher = dialogueManager.consumePendingHudLine();
+    if (pendingCipher) {
+      this.showNpcCompanionLine(pendingCipher.text, pendingCipher.epoch);
+    }
+
+    const offCipher = bus.on('cipher:say', ({ text, epoch, target }) => {
+      if (target === 'result') return;
+      this.showNpcCompanionLine(text, epoch);
+    });
+
     this.events.on('postupdate', this.onPostUpdate, this);
 
     this.events.once('shutdown', () => {
+      offCipher();
       this.events.off('postupdate', this.onPostUpdate, this);
       this.hitstopRemaining = 0;
       this.guideState = undefined;
@@ -299,7 +323,7 @@ export class GameScene extends Phaser.Scene {
     this.updatePortals(time);
     this.updateTva(time, delta);
 
-    if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+    if (this.player.y > this.level.heightPx + 120) this.killPlayer('pit');
   }
 
   private onPostUpdate = (): void => {
@@ -400,7 +424,7 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
       if (this.player.dash.hasIFrames) return;
-      this.killPlayer();
+      this.killPlayer('hazard');
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
@@ -592,6 +616,13 @@ export class GameScene extends Phaser.Scene {
         ? '4/4 Canvas Pieces recovered! Return to the Main Gallery Hall!'
         : `Canvas Piece ${result.count} / ${result.total} recovered!`,
     });
+    dialogueManager.onCollectibleMilestone({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      kind: 'canvas',
+      count: result.count,
+      total: result.total,
+    });
     this.refreshCuratorDialogue();
   }
 
@@ -639,6 +670,63 @@ export class GameScene extends Phaser.Scene {
         npc.setLines(lines);
       }
     });
+  }
+
+  private setupLevelBotDialogue(): void {
+    const bots = (this.groups.npcs.getChildren() as Npc[]).filter(
+      (npc) => npc.npcRole !== 'gallery-curator',
+    );
+    if (bots.length === 0) return;
+
+    for (const bot of bots) {
+      const cacheKey = `${this.levelDef.id}:${bot.npcName}`;
+      const cached = botDialogueCache.get(cacheKey);
+      if (cached) {
+        bot.setLines(cached);
+        continue;
+      }
+      if (this.aiOffline) continue;
+
+      const persona = BOT_PERSONALITIES[bot.npcName] ?? 'helpful, concise guide bot';
+      const fallbackContext = bot.getLines().join(' ');
+      const hintContext = this.levelDef.hint ? ` Level hint: ${this.levelDef.hint}` : '';
+      const prompt =
+        `You are ${bot.npcName}, a ${persona} in the 2D platformer Decodify. ` +
+        `The player just entered level "${this.levelDef.name}" (${this.levelDef.id}). ` +
+        `Level details: ${fallbackContext}${hintContext} ` +
+        'Write 2 short, natural, helpful welcome lines (max 14 words each) explaining the objective, key hazards, or what to do. ' +
+        'No quotes, no numbering, no markdown.';
+
+      void askLines(prompt, { temperature: 0.7 }).then((lines) => {
+        if (!lines) {
+          this.aiOffline = true;
+          return;
+        }
+        const shortLines = lines
+          .map((line) => line.replace(/^["'`]+|["'`]+$/g, '').trim())
+          .filter(Boolean)
+          .slice(0, 2);
+        if (shortLines.length === 0) return;
+
+        botDialogueCache.set(cacheKey, shortLines);
+        if (bot.active) {
+          bot.setLines(shortLines);
+        }
+      });
+    }
+  }
+
+  private showNpcCompanionLine(text: string, epoch: number): void {
+    if (!text || !this.groups?.npcs) return;
+    const npcs = this.groups.npcs.getChildren() as Npc[];
+    const bot =
+      npcs.find((n) => n.active && n.npcName === 'Cipher') ??
+      npcs.find((n) => n.active && n.npcRole !== 'gallery-curator');
+    if (!bot) return;
+
+    const screenX = bot.x - this.cameras.main.scrollX;
+    if (screenX < -60 || screenX > GAME.WIDTH + 60) return;
+    bot.showCompanionBubble(text, epoch);
   }
 
   /* ---------------------------------------- tva: the temporal facility 4 */
@@ -911,6 +999,13 @@ export class GameScene extends Phaser.Scene {
     soundSynth.playCrystalPickup();
     this.burst(crystal.x, crystal.y, TVA_COLORS.temporalPurple, 14);
     this.emitTvaChanged();
+    dialogueManager.onCollectibleMilestone({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      kind: 'crystal',
+      count: res.count,
+      total: res.total,
+    });
 
     if (this.tvaMission.objectivesComplete) {
       bus.emit('toast', { text: 'All objectives complete! Temporal Portal charging!' });
@@ -956,15 +1051,23 @@ export class GameScene extends Phaser.Scene {
   private handleLaserHit(laser: TemporalLaser): void {
     if (this.dying || this.finished) return;
     if (laser.currentPhase !== 'ACTIVE' || this.player.dash.hasIFrames) return;
-    this.damagePlayer(laser.x, TVA_COLORS.hazardRed);
+    this.damagePlayer(laser.x, TVA_COLORS.hazardRed, 'laser');
   }
 
-  private damagePlayer(fromX: number, burstTint = 0xff6b6b): void {
+  private damagePlayer(fromX: number, burstTint = 0xff6b6b, cause: DeathCause = 'enemy'): void {
     if (this.dying || this.finished) return;
     if (!this.player.hurt(fromX, this.time.now)) return;
     this.burst(this.player.x, this.player.y, burstTint, 6);
     this.cameras.main.shake(90, 0.004);
-    if (!gameState.loseLife()) {
+    const alive = gameState.loseLife();
+    dialogueManager.onPlayerDeath({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      cause,
+      livesRemaining: gameState.lives,
+      willRestart: false,
+    });
+    if (!alive) {
       this.dying = true;
       this.gameOver();
     }
@@ -1079,6 +1182,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished && !this.dying) {
         if (this.levelDef.id === 'level-4') gameState.clearTvaProgress();
+        dialogueManager.clearPendingHud();
         this.scene.restart({ levelId: this.levelDef.id });
       }
     });
@@ -1095,6 +1199,13 @@ export class GameScene extends Phaser.Scene {
     if (!coin.collect()) return;
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
+    dialogueManager.onCollectibleMilestone({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      kind: 'coins',
+      count: gameState.levelCoins,
+      total: this.levelTotalCoins,
+    });
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -1112,7 +1223,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    this.damagePlayer(enemy.x, 0xff6b6b);
+    this.damagePlayer(enemy.x, 0xff6b6b, 'enemy');
   }
 
   private handleCorruptedBlock(block: CorruptedBlock): boolean {
@@ -1148,7 +1259,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private killPlayer(): void {
+  private killPlayer(cause: DeathCause = 'hazard'): void {
     if (this.dying || this.finished) return;
     this.dying = true;
     this.resumeWorldIfPaused();
@@ -1156,6 +1267,13 @@ export class GameScene extends Phaser.Scene {
     this.player.kill();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
+    dialogueManager.onPlayerDeath({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      cause,
+      livesRemaining: gameState.lives,
+      willRestart: alive,
+    });
 
     if (this.tvaMission) {
       if (alive) {
@@ -1204,6 +1322,13 @@ export class GameScene extends Phaser.Scene {
 
     bus.emit('level:complete', {
       levelId: this.levelDef.id,
+      coins: gameState.levelCoins,
+      score: gameState.score,
+      lives: gameState.lives,
+    });
+    dialogueManager.onLevelComplete({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
       coins: gameState.levelCoins,
       score: gameState.score,
       lives: gameState.lives,

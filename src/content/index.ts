@@ -1,6 +1,8 @@
 import { registerEntity } from '@/core/Registry';
+import { TEX } from '@/core/textures';
 import { Coin } from '@/entities/Coin';
 import { CorruptedBlock } from '@/entities/CorruptedBlock';
+import { Decoration } from '@/entities/Decoration';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -25,6 +27,34 @@ import { Walker } from '@/entities/enemies/Walker';
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
 registerEntity('corrupted.block', (scene, spec) => new CorruptedBlock(scene, spec.x, spec.y));
+
+registerEntity(
+  'decor.sign',
+  (scene, spec) =>
+    new Decoration(scene, spec.x, spec.y, {
+      texture: TEX.decorSign,
+      flipX: spec.direction === 'left',
+      alpha: 0.9,
+    }),
+);
+
+registerEntity(
+  'decor.bush',
+  (scene, spec) =>
+    new Decoration(scene, spec.x, spec.y, {
+      texture: TEX.decorBush,
+      alpha: 0.85,
+    }),
+);
+
+registerEntity(
+  'decor.flower',
+  (scene, spec) =>
+    new Decoration(scene, spec.x, spec.y, {
+      texture: TEX.decorFlower,
+      alpha: 0.9,
+    }),
+);
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 

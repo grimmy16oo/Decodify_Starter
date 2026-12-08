@@ -4,6 +4,7 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { MovementGuideOverlay } from '@/ui/MovementGuideOverlay';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
@@ -17,6 +18,8 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private toastTimer?: Phaser.Time.TimerEvent;
+  private guide?: MovementGuideOverlay;
   private dashFill!: Phaser.GameObjects.Rectangle;
   private dashLabel!: Phaser.GameObjects.Text;
   private dashCooldownRemaining = 0;
@@ -29,7 +32,7 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string }): void {
+  create(data: { levelId?: string; showTutorial?: boolean }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.dashCooldownRemaining = 0;
     this.dashCooldownTotal = 1;
@@ -98,7 +101,7 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, 66, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
@@ -107,17 +110,27 @@ export class HudScene extends Phaser.Scene {
         align: 'center',
         wordWrap: { width: 620 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
     this.refreshStats();
+
+    if (data.showTutorial) {
+      this.guide = new MovementGuideOverlay(this);
+    }
 
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('tutorial:step', ({ step, phase, keyActive }) => {
+        this.guide?.updateStep(step, phase, keyActive);
+      }),
+      bus.on('tutorial:complete', () => {
+        this.guide?.showComplete();
+      }),
       bus.on('dash:started', ({ cooldownMs }) => {
         this.tweens.killTweensOf(this.dashFill);
         this.dashFill.setScale(1, 1);
@@ -139,7 +152,7 @@ export class HudScene extends Phaser.Scene {
       }),
     );
 
-    if (level?.hint) {
+    if (level?.hint && !data.showTutorial) {
       this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
     }
 
@@ -150,6 +163,8 @@ export class HudScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
+      this.guide?.destroy();
+      this.guide = undefined;
       this.touch?.destroy();
       this.touch = undefined;
     });
@@ -199,6 +214,14 @@ export class HudScene extends Phaser.Scene {
 
   private showToast(text: string): void {
     this.tweens.killTweensOf(this.toast);
+    this.toastTimer?.remove(false);
+    this.toastTimer = undefined;
+
+    if (!text) {
+      this.toast.setText('').setAlpha(0);
+      return;
+    }
+
     this.toast.setText(text).setAlpha(0);
 
     this.tweens.add({
@@ -206,7 +229,7 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastTimer = this.time.delayedCall(4200, () => {
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },

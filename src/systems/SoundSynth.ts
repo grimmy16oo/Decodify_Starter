@@ -100,6 +100,49 @@ class SoundSynth {
     this.playNoiseBurst(ctx, now, 0.11, 900, 0.12);
   }
 
+  /** Soft rising confirmation chime for each movement tutorial step. */
+  playStepChime(step: 1 | 2 | 3): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const freqs = [523.25, 659.25, 783.99] as const;
+    const freq = freqs[step - 1] ?? 523.25;
+    this.playTone(ctx, ctx.currentTime, freq, 0.13, 0.08, 'sine');
+  }
+
+  /** Gentle two-note chime when the 3-step movement guide finishes. */
+  playTutorialComplete(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 783.99, 0.12, 0.08, 'triangle');
+    this.playTone(ctx, now + 0.09, 1046.5, 0.22, 0.09, 'triangle');
+  }
+
+  private playTone(
+    ctx: AudioContext,
+    startTime: number,
+    freq: number,
+    durationSec: number,
+    volume: number,
+    type: OscillatorType,
+  ): void {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(volume, startTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + durationSec);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + durationSec + 0.01);
+  }
+
   private playNoiseBurst(
     ctx: AudioContext,
     startTime: number,

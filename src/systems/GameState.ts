@@ -14,11 +14,13 @@ class GameState {
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
   currentLevelId = '';
+  tutorialCompleted = false;
 
   startRun(levelId: string): void {
     this.lives = 3;
     this.coins = 0;
     this.score = 0;
+    this.tutorialCompleted = false;
     this.startLevel(levelId);
   }
 
@@ -53,6 +55,7 @@ class GameState {
     this.score = 0;
     this.levelCoins = 0;
     this.currentLevelId = '';
+    this.tutorialCompleted = false;
   }
 }
 

@@ -79,6 +79,8 @@ export interface GameEvents {
   'tuning:changed': { key: string; value: number };
   'dash:started': { cooldownMs: number };
   'dash:ready': Record<string, never>;
+  'tutorial:step': { step: 1 | 2 | 3; phase: 'prompt' | 'checkmark'; keyActive: boolean };
+  'tutorial:complete': Record<string, never>;
 }
 
 /** Result handed to the ResultScene. */

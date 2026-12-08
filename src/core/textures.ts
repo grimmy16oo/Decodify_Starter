@@ -27,6 +27,9 @@ export const TEX = {
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
   corruptedBlock: 'corrupted-block',
+  decorSign: 'decor-sign',
+  decorBush: 'decor-bush',
+  decorFlower: 'decor-flower',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -146,6 +149,79 @@ function drawCorruptedBlock(ctx: Ctx): void {
   ctx.fillRect(0, 0, 2, 5);
   ctx.fillRect(27, 30, 5, 2);
   ctx.fillRect(30, 27, 2, 5);
+}
+
+function drawDecorSign(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  // wooden post
+  ctx.fillStyle = '#5c3c22';
+  ctx.fillRect(14, 15, 4, 17);
+  ctx.fillStyle = '#7c5230';
+  ctx.fillRect(14, 15, 2, 17);
+
+  // arrow board pointing right
+  ctx.fillStyle = '#9c6838';
+  rounded(ctx, 4, 6, 20, 12, 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(22, 4);
+  ctx.lineTo(30, 12);
+  ctx.lineTo(22, 20);
+  ctx.closePath();
+  ctx.fill();
+
+  // highlight + pixel arrow mark
+  ctx.fillStyle = '#c98a4b';
+  ctx.fillRect(6, 8, 15, 3);
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillRect(9, 11, 10, 2);
+  ctx.fillRect(17, 9, 2, 6);
+  ctx.fillRect(19, 10, 2, 4);
+}
+
+function drawDecorBush(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#2d7a47';
+  circle(ctx, 10, 24, 7);
+  ctx.fill();
+  circle(ctx, 22, 24, 7);
+  ctx.fill();
+  circle(ctx, 16, 19, 8);
+  ctx.fill();
+
+  ctx.fillStyle = '#48a860';
+  circle(ctx, 10, 22, 5);
+  ctx.fill();
+  circle(ctx, 21, 22, 5);
+  ctx.fill();
+  circle(ctx, 16, 17, 6);
+  ctx.fill();
+
+  ctx.fillStyle = '#73d17f';
+  circle(ctx, 15, 14, 3);
+  ctx.fill();
+  circle(ctx, 21, 19, 2.5);
+  ctx.fill();
+}
+
+function drawDecorFlower(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  // grass blades
+  ctx.fillStyle = '#4fae56';
+  ctx.fillRect(8, 24, 2, 8);
+  ctx.fillRect(14, 21, 2, 11);
+  ctx.fillRect(22, 23, 2, 9);
+  ctx.fillStyle = '#6fd272';
+  ctx.fillRect(11, 25, 2, 7);
+  ctx.fillRect(19, 25, 2, 7);
+
+  // tiny blossoms
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(7, 21, 4, 3);
+  ctx.fillStyle = '#ff8ba5';
+  ctx.fillRect(13, 18, 4, 3);
+  ctx.fillStyle = '#dbe7ff';
+  ctx.fillRect(21, 20, 4, 3);
 }
 
 function drawOneway(ctx: Ctx): void {
@@ -471,6 +547,9 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.corruptedBlock, 32, 32, drawCorruptedBlock);
+  makeCanvas(scene, TEX.decorSign, 32, 32, drawDecorSign);
+  makeCanvas(scene, TEX.decorBush, 32, 32, drawDecorBush);
+  makeCanvas(scene, TEX.decorFlower, 32, 32, drawDecorFlower);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);

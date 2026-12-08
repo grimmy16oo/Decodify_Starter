@@ -134,9 +134,12 @@ passed through untouched — that is how each type gets its own options.
 
 | Type              | Extra fields        | Behaviour                                            |
 | ----------------- | ------------------- | ---------------------------------------------------- |
-| `coin`            | —                   | Collectible worth 10 points. Bobs.                   |
-| `corrupted.block` | —                   | Solid barrier that shatters when Glitch Dashed into. |
-| `goal`            | —                   | Level exit. **Every level needs exactly one.**       |
+| `coin`            | —                   | Collectible worth 10 points. Bobs.                         |
+| `corrupted.block` | —                   | Solid barrier that shatters when Glitch Dashed into.       |
+| `decor.sign`      | `direction?`        | Subtle background arrow signpost (`"left"` or `"right"`).  |
+| `decor.bush`      | —                   | Subtle background meadow bush (no collision).              |
+| `decor.flower`    | —                   | Subtle background grass and wildflowers (no collision).    |
+| `goal`            | —                   | Level exit. **Every level needs exactly one.**             |
 | `enemy.walker`    | —                   | Patrols, turns at walls and ledges. Stomp to defeat. |
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |

@@ -17,6 +17,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
+import { MovementGuideState } from '@/systems/MovementGuideState';
 import { save } from '@/systems/SaveManager';
 import { soundSynth } from '@/systems/SoundSynth';
 import { resolveCorruptedBlockHit } from '@/utils/corruptedBlock';
@@ -55,6 +56,10 @@ export class GameScene extends Phaser.Scene {
   private gameOverScheduled = false;
   private hitstopRemaining = 0;
   private tuning?: TuningPanel;
+  private guideState?: MovementGuideState;
+  private guideLastSnapshot = '';
+  private tutorialBarrier?: Phaser.GameObjects.Rectangle;
+  private tutorialBarrierCollider?: Phaser.Physics.Arcade.Collider;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -75,6 +80,10 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.gameOverScheduled = false;
     this.hitstopRemaining = 0;
+    this.guideState = undefined;
+    this.guideLastSnapshot = '';
+    this.tutorialBarrier = undefined;
+    this.tutorialBarrierCollider = undefined;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -102,9 +111,13 @@ export class GameScene extends Phaser.Scene {
 
     this.setupCamera();
     this.setupCollisions();
+    this.setupMovementGuide();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
-    this.scene.launch(SCENES.HUD, { levelId: def.id });
+    this.scene.launch(SCENES.HUD, {
+      levelId: def.id,
+      showTutorial: Boolean(this.guideState),
+    });
     this.scene.bringToTop(SCENES.HUD);
 
     bus.emit('level:started', {
@@ -120,6 +133,9 @@ export class GameScene extends Phaser.Scene {
 
     this.events.once('shutdown', () => {
       this.hitstopRemaining = 0;
+      this.guideState = undefined;
+      this.tutorialBarrier = undefined;
+      this.tutorialBarrierCollider = undefined;
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -148,6 +164,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.player.isDashing) {
       this.carryRiders();
     }
+    this.updateMovementGuide(delta);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -207,6 +224,103 @@ export class GameScene extends Phaser.Scene {
         this.completeLevel();
       });
     }
+  }
+
+  private setupMovementGuide(): void {
+    if (this.levelDef.id !== '1-1' || gameState.tutorialCompleted) return;
+
+    this.guideState = new MovementGuideState(this.player.x);
+    this.guideLastSnapshot = '1:prompt:false';
+
+    // Soft translucent gate right past the spawn area (before the first enemy at col 12).
+    const barrierX = 9.5 * GAME.TILE_SIZE;
+    const barrierH = 160;
+    const floorTopY = 15 * GAME.TILE_SIZE;
+
+    const barrier = this.add
+      .rectangle(barrierX, floorTopY - barrierH / 2, 16, barrierH, 0x00f5d4, 0.22)
+      .setStrokeStyle(2, 0x00f5d4, 0.75)
+      .setDepth(DEPTH.effects - 1);
+
+    this.physics.add.existing(barrier, true);
+    this.tutorialBarrier = barrier;
+    this.tutorialBarrierCollider = this.physics.add.collider(this.player, barrier);
+
+    this.tweens.add({
+      targets: barrier,
+      alpha: 0.36,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  private updateMovementGuide(delta: number): void {
+    if (!this.guideState || this.guideState.isDone) return;
+
+    // Keep players safely on the spawn ledge while practicing Step 1 (left).
+    if (this.player.x < 16) {
+      this.player.x = 16;
+      if (this.player.body.velocity.x < 0) this.player.body.setVelocityX(0);
+    }
+
+    const res = this.guideState.update({
+      x: this.player.x,
+      vy: this.player.body.velocity.y,
+      onGround: this.player.body.blocked.down,
+      leftHeld: input.left,
+      rightHeld: input.right,
+      jumpHeld: input.jumpHeld,
+      deltaMs: delta,
+    });
+
+    if (res.stepCompleted) {
+      soundSynth.playStepChime(res.stepCompleted);
+    }
+
+    if (res.justFinished) {
+      gameState.tutorialCompleted = true;
+      soundSynth.playTutorialComplete();
+      bus.emit('tutorial:complete', {});
+      this.openTutorialBarrier();
+      return;
+    }
+
+    if (this.guideState.phase !== 'done') {
+      const snapshot = `${this.guideState.step}:${this.guideState.phase}:${res.keyActive}`;
+      if (snapshot !== this.guideLastSnapshot) {
+        this.guideLastSnapshot = snapshot;
+        bus.emit('tutorial:step', {
+          step: this.guideState.step,
+          phase: this.guideState.phase,
+          keyActive: res.keyActive,
+        });
+      }
+    }
+  }
+
+  private openTutorialBarrier(): void {
+    this.tutorialBarrierCollider?.destroy();
+    this.tutorialBarrierCollider = undefined;
+
+    const barrier = this.tutorialBarrier;
+    this.tutorialBarrier = undefined;
+    if (!barrier) return;
+
+    const body = barrier.body as Phaser.Physics.Arcade.StaticBody | undefined;
+    if (body) body.enable = false;
+
+    this.burst(barrier.x, barrier.y + 32, 0x00f5d4, 12);
+    this.tweens.killTweensOf(barrier);
+    this.tweens.add({
+      targets: barrier,
+      alpha: 0,
+      scaleX: 0.1,
+      duration: 240,
+      ease: 'Quad.easeOut',
+      onComplete: () => barrier.destroy(),
+    });
   }
 
   private bindKeys(): void {

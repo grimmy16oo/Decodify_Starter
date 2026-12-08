@@ -207,7 +207,7 @@ export class HudScene extends Phaser.Scene {
         .setDepth(DEPTH.hud);
 
       this.tvaZoneText = this.add
-        .text(520, 62, 'ZONE 1 · TVA RECEPTION', {
+        .text(520, 62, 'ZONE 1 · VAULT RECEPTION', {
           fontFamily: GAME.MONO,
           fontSize: '12px',
           fontStyle: 'bold',

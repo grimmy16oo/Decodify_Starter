@@ -172,7 +172,7 @@ class SoundSynth {
     });
   }
 
-  /** Crisp mechanical analog TVA clock tick. */
+  /** Crisp mechanical analog Chrono Vault clock tick. */
   playClockTick(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;

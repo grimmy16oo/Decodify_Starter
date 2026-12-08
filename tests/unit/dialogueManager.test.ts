@@ -249,7 +249,7 @@ describe('DialogueManager', () => {
     time += 20_000;
     manager.onPlayerDeath({
       levelId: 'level-4',
-      levelName: 'TVA',
+      levelName: 'The Chrono Vault',
       cause: 'laser',
       livesRemaining: 0,
       willRestart: false,
@@ -415,7 +415,7 @@ describe('DialogueManager', () => {
     // Crystal milestones (1/3, 2/3, 3/3)
     const cr1 = manager.onCollectibleMilestone({
       levelId: 'level-4',
-      levelName: 'TVA',
+      levelName: 'The Chrono Vault',
       kind: 'crystal',
       count: 1,
       total: 3,
@@ -424,7 +424,7 @@ describe('DialogueManager', () => {
     time += 15_000;
     const cr2 = manager.onCollectibleMilestone({
       levelId: 'level-4',
-      levelName: 'TVA',
+      levelName: 'The Chrono Vault',
       kind: 'crystal',
       count: 2,
       total: 3,
@@ -432,7 +432,7 @@ describe('DialogueManager', () => {
     expect(cr2?.text).toMatch(/two crystals/i);
     const cr3 = manager.onCollectibleMilestone({
       levelId: 'level-4',
-      levelName: 'TVA',
+      levelName: 'The Chrono Vault',
       kind: 'crystal',
       count: 3,
       total: 3,

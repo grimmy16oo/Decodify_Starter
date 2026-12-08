@@ -14,7 +14,7 @@ export interface TemporalLaserOptions extends LaserConfig {
 }
 
 /**
- * Timed TVA security laser cycling cleanly through INACTIVE -> WARNING -> ACTIVE,
+ * Timed Chrono Vault security laser cycling cleanly through INACTIVE -> WARNING -> ACTIVE,
  * skinned with horizontal/vertical emitter states sliced from tva_enemies_sheet.png.
  */
 export class TemporalLaser extends Phaser.GameObjects.Rectangle {

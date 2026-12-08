@@ -81,7 +81,7 @@ const LEVEL_HINT_CONTEXT: Record<string, string> = {
   '1-1': 'meadow intro level with coins, pits, spikes, and walking enemies',
   '1-2': 'moving platforms, spring bounce pads, spikes, and patrolling walkers',
   'level-3': 'gallery hub with Starry Night and Golden Autumn portals, ink/knife hazards, and 4 canvas pieces',
-  'level-4': 'TVA facility with timed red security lasers, hovering drones, switches, and time crystals',
+  'level-4': 'Chrono Vault facility with timed red security lasers, hovering drones, switches, and time crystals',
 };
 
 const SUBTLE_HINTS: Record<string, string> = {

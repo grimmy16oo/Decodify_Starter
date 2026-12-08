@@ -38,7 +38,7 @@ describe('TvaMissionState', () => {
     expect(mission.portalState).toBe('LOCKED');
   });
 
-  it('activates single-use TVA switches and unlocks Moving Platforms (1) + Exit Portal (2)', () => {
+  it('activates single-use switches and unlocks Moving Platforms (1) + Exit Portal (2)', () => {
     const mission = new TvaMissionState(3, 2, 850);
     mission.collectCrystal('c1');
     mission.collectCrystal('c2');
@@ -86,7 +86,7 @@ describe('TvaMissionState', () => {
     expect(mission.portalState).toBe('ACTIVATING');
   });
 
-  it('maps facility columns to the 4 TVA zone titles cleanly', () => {
+  it('maps facility columns to the 4 Chrono Vault zone titles cleanly', () => {
     expect(tvaZoneTitle(tvaZoneForCol(5))).toContain('RECEPTION');
     expect(tvaZoneTitle(tvaZoneForCol(45))).toContain('SECURITY');
     expect(tvaZoneTitle(tvaZoneForCol(85))).toContain('CONTROL ROOM');

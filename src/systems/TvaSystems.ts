@@ -68,14 +68,14 @@ export interface SwitchActivateResult {
 }
 
 const TVA_ZONE_TITLES: Record<TvaZoneId, string> = {
-  1: 'ZONE 1 · TVA RECEPTION',
+  1: 'ZONE 1 · VAULT RECEPTION',
   2: 'ZONE 2 · TEMPORAL SECURITY',
   3: 'ZONE 3 · TIME CONTROL ROOM',
   4: 'ZONE 4 · TEMPORAL ESCAPE',
 };
 
 /**
- * Pure framework-free mission tracker for Level 4 ("TVA: The Temporal Facility"):
+ * Pure framework-free mission tracker for Level 4 ("The Chrono Vault"):
  * - Tracks 3 unique Time Crystals (duplicate-safe)
  * - Tracks 2 single-use Control Switches ('1' unlocks moving platforms, '2' unlocks exit mechanism)
  * - Transitions Temporal Exit Portal cleanly: LOCKED -> ACTIVATING -> ACTIVE

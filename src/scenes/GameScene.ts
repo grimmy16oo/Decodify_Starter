@@ -62,10 +62,9 @@ interface GameSceneData {
 }
 
 const BOT_PERSONALITIES: Record<string, string> = {
-  Ultron: 'calculating, dryly witty, yet surprisingly helpful Meadow Sector sentinel bot',
+  Sentinel: 'calculating, dryly witty, yet surprisingly helpful Meadow Sector sentinel bot',
   Bit: 'friendly, upbeat Meadow Sector guide bot',
   Cipher: 'mysterious, intelligent, slightly sarcastic, and encouraging AI companion',
-  'Miss Minute': 'brisk, sharp-tongued temporal facility keeper bot',
 };
 
 const botDialogueCache = new Map<string, string[]>();
@@ -853,7 +852,7 @@ export class GameScene extends Phaser.Scene {
 
   private setupTvaLevel(): void {
     if (!this.tvaMission || !this.level.goal) return;
-    // Skin Level 4's Goal with our 3-state TVA Timedoor Portal overlay
+    // Skin Level 4's Goal with our 3-state Chrono Exit Portal overlay
     this.level.goal.setVisible(false);
     this.tvaPortal = new TemporalPortal(
       this,

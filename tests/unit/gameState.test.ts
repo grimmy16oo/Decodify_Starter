@@ -26,7 +26,7 @@ describe('GameState restart rollback', () => {
     gameState.reset();
   });
 
-  it('clears TVA checkpoint progress on manual level-4 restart', () => {
+  it('clears Chrono Vault checkpoint progress on manual level-4 restart', () => {
     gameState.startRun('level-4');
     gameState.saveTvaCheckpoint(['crystal-1'], ['1'], { zone: 2, x: 47, y: 13 });
     gameState.addScore(250);

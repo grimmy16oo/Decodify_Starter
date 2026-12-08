@@ -10,9 +10,9 @@ export interface MovingPlatformOptions {
   dy?: number;
   /** Average travel speed, px/s. */
   speed?: number;
-  /** Optional custom texture key (e.g. TVA hover plate). */
+  /** Optional custom texture key (e.g. Chrono Vault hover plate). */
   texture?: string;
-  /** Optional TVA switch ID required to power this platform. */
+  /** Optional switch ID required to power this platform. */
   requiresSwitch?: string;
 }
 

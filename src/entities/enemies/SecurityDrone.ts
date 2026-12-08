@@ -9,7 +9,7 @@ export interface SecurityDroneOptions {
 }
 
 /**
- * Hovering TVA Security Drone: patrols fixed horizontal bounds cleanly,
+ * Hovering Chrono Vault Security Drone: patrols fixed horizontal bounds cleanly,
  * reverses direction at walls or patrol edges, animates with a glowing threat aura,
  * and can be stomped from above or deals contact damage with invulnerability frames.
  */

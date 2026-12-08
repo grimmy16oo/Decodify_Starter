@@ -134,7 +134,7 @@ function createBgFallback(scene: Phaser.Scene, key: string, top: string, bot: st
 }
 
 /**
- * Builds Level 4 ("TVA: The Temporal Facility") textures from the uploaded
+ * Builds Level 4 ("The Chrono Vault") textures from the uploaded
  * background & sprite-sheet assets under `public/assets/`, with clean
  * procedural Canvas fallbacks for offline/minimal environments.
  */

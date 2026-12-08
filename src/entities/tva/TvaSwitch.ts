@@ -9,7 +9,7 @@ export interface TvaSwitchOptions {
 }
 
 /**
- * Interactive single-use TVA control switch pedestal. Shows an on-screen [E]
+ * Interactive single-use Chrono Vault control switch pedestal. Shows an on-screen [E]
  * prompt when the player overlaps it and activates on E.
  */
 export class TvaSwitch extends Phaser.Physics.Arcade.Image {

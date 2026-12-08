@@ -18,7 +18,7 @@ export const TEX = {
   walker: 'walker',
   npc: 'npc',
   cipher: 'cipher',
-  ultron: 'ultron',
+  sentinel: 'sentinel',
   coin: 'coin',
   goal: 'goal',
   spring: 'spring',
@@ -569,7 +569,7 @@ function drawCipher(ctx: Ctx): void {
   ctx.fillRect(20, 30, 5, 1);
 }
 
-function drawUltron(ctx: Ctx): void {
+function drawSentinel(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
 
   // Red cape behind the armored body.
@@ -847,7 +847,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.cipher, 32, 32, drawCipher);
-  makeCanvas(scene, TEX.ultron, 32, 32, drawUltron);
+  makeCanvas(scene, TEX.sentinel, 32, 32, drawSentinel);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);

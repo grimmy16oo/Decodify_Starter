@@ -33,7 +33,8 @@ export class Walker extends Enemy {
       if (!level.isSolidAt(aheadX, footY)) this.dir *= -1;
     }
 
-    this.setVelocityX(this.dir * this.speed);
+    this.setVelocityX(this.dir * this.speed * this.timeScale);
+    this.anims.timeScale = this.timeScale;
     this.setFlipX(this.dir > 0);
   }
 }

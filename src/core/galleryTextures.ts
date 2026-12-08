@@ -158,6 +158,26 @@ export function createGalleryTextures(scene: Phaser.Scene): void {
     const b = PROPS_CROPS.brushstroke;
     makeCanvas(scene, TEX.galleryBrushPlatform, 96, 36, (ctx) => {
       ctx.drawImage(propsImg, b.x, b.y, b.w, b.h, 0, 0, 96, 36);
+      // Remap blue-cyan brushstroke to warm luminous gold-ochre / amber-ivory so it pops off blue Starry Night
+      const imgData = ctx.getImageData(0, 0, 96, 36);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const lum = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+        // Shadow: deep warm amethyst-violet -> Mid: vibrant magenta-gold -> Highlight: warm cream-gold
+        if (lum < 0.5) {
+          const t = lum / 0.5;
+          d[i] = Math.round(120 + t * 115);     // 120 -> 235
+          d[i + 1] = Math.round(45 + t * 100);  // 45  -> 145
+          d[i + 2] = Math.round(90 - t * 30);   // 90  -> 60
+        } else {
+          const t = (lum - 0.5) / 0.5;
+          d[i] = Math.round(235 + t * 20);      // 235 -> 255
+          d[i + 1] = Math.round(145 + t * 95);  // 145 -> 240
+          d[i + 2] = Math.round(60 + t * 120);  // 60  -> 180
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
     });
 
     const c = PROPS_CROPS.canvasPiece;
@@ -208,9 +228,9 @@ export function createGalleryTextures(scene: Phaser.Scene): void {
       ctx.strokeRect(0.5, 0.5, 31, 31);
     });
     makeCanvas(scene, TEX.galleryBrushPlatform, 96, 36, (ctx) => {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#e07a24';
       ctx.fillRect(2, 8, 92, 18);
-      ctx.fillStyle = '#a5f3fc';
+      ctx.fillStyle = '#fde68a';
       ctx.fillRect(6, 10, 84, 6);
     });
     makeCanvas(scene, TEX.galleryCanvasPiece, 30, 30, (ctx) => {
@@ -261,17 +281,21 @@ export function createGalleryTextures(scene: Phaser.Scene): void {
   });
 
   makeCanvas(scene, TEX.galleryInkPuddle, 32, 16, (ctx) => {
-    ctx.fillStyle = '#090d24';
+    // High-contrast crimson-magenta paint spill (distinct from blue Starry Night bg)
+    ctx.fillStyle = '#2a0614';
     ctx.beginPath();
-    ctx.ellipse(16, 12, 15, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(16, 12.5, 15, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#1e3a8a';
+    ctx.fillStyle = '#e11d48';
     ctx.beginPath();
-    ctx.ellipse(16, 11, 11, 2.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(16, 11.5, 12, 3, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(8, 8, 4, 2);
-    ctx.fillRect(19, 7, 5, 2);
+    ctx.fillStyle = '#ff6b8b';
+    ctx.fillRect(8, 8.5, 5, 2);
+    ctx.fillRect(19, 7.5, 5, 2);
+    ctx.fillStyle = '#ffe4ec';
+    ctx.fillRect(10, 8, 2, 1);
+    ctx.fillRect(21, 7, 2, 1);
   });
 
   makeCanvas(scene, TEX.galleryPaletteKnife, 32, 28, (ctx) => {

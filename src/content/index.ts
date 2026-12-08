@@ -12,7 +12,11 @@ import { Goal } from '@/entities/Goal';
 import { MasterpieceEasel } from '@/entities/MasterpieceEasel';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { SecurityDrone } from '@/entities/enemies/SecurityDrone';
 import { Walker } from '@/entities/enemies/Walker';
+import { TemporalLaser } from '@/entities/tva/TemporalLaser';
+import { TimeCrystal } from '@/entities/tva/TimeCrystal';
+import { TvaSwitch } from '@/entities/tva/TvaSwitch';
 import { tileCenter } from '@/utils/math';
 import type { GalleryDimension } from '@/systems/DimensionState';
 
@@ -73,6 +77,7 @@ registerEntity('platform.moving', (scene, spec) => {
     dx: Number(spec.dx ?? 0),
     dy: Number(spec.dy ?? 0),
     speed: Number(spec.speed ?? 80),
+    requiresSwitch: typeof spec.requiresSwitch === 'string' ? spec.requiresSwitch : undefined,
   });
 });
 
@@ -145,6 +150,72 @@ registerEntity(
 );
 
 registerEntity('gallery.easel', (scene, spec) => new MasterpieceEasel(scene, spec.x, spec.y));
+
+registerEntity(
+  'tva.crystal',
+  (scene, spec) =>
+    new TimeCrystal(scene, spec.x, spec.y, {
+      crystalId: typeof spec.crystalId === 'string' ? spec.crystalId : undefined,
+    }),
+);
+
+registerEntity(
+  'tva.laser',
+  (scene, spec) =>
+    new TemporalLaser(scene, spec.x, spec.y, {
+      orientation: spec.orientation === 'V' ? 'V' : 'H',
+      lengthTiles: typeof spec.lengthTiles === 'number' ? spec.lengthTiles : undefined,
+      inactiveMs: typeof spec.inactiveMs === 'number' ? spec.inactiveMs : undefined,
+      warningMs: typeof spec.warningMs === 'number' ? spec.warningMs : undefined,
+      activeMs: typeof spec.activeMs === 'number' ? spec.activeMs : undefined,
+      offsetMs: typeof spec.offsetMs === 'number' ? spec.offsetMs : undefined,
+    }),
+);
+
+registerEntity(
+  'tva.switch',
+  (scene, spec) =>
+    new TvaSwitch(scene, spec.x, spec.y, {
+      switchId: String(spec.switchId ?? '1'),
+      promptAction: typeof spec.promptAction === 'string' ? spec.promptAction : undefined,
+    }),
+);
+
+registerEntity(
+  'tva.drone',
+  (scene, spec) =>
+    new SecurityDrone(scene, spec.x, spec.y, {
+      patrolTiles: typeof spec.patrolTiles === 'number' ? spec.patrolTiles : undefined,
+      speed: typeof spec.speed === 'number' ? spec.speed : undefined,
+    }),
+);
+
+registerEntity(
+  'tva.desk',
+  (scene, spec) =>
+    new Decoration(scene, spec.x, spec.y + 2, {
+      texture: TEX.tvaDesk,
+      alpha: 0.95,
+    }),
+);
+
+registerEntity(
+  'tva.monitor',
+  (scene, spec) =>
+    new Decoration(scene, spec.x, spec.y - 2, {
+      texture: TEX.tvaMonitor,
+      alpha: 0.95,
+    }),
+);
+
+registerEntity(
+  'tva.banner',
+  (scene, spec) =>
+    new Decoration(scene, spec.x, spec.y, {
+      texture: TEX.tvaBanner,
+      alpha: 0.92,
+    }),
+);
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 

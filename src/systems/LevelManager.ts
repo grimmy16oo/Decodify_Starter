@@ -94,15 +94,21 @@ export class LevelManager {
             const tex =
               this.def.id === 'level-3'
                 ? TEX.galleryMarbleTile
-                : exposedTop
-                  ? TEX.tileGrass
-                  : TEX.tileDirt;
+                : this.def.id === 'level-4'
+                  ? exposedTop
+                    ? TEX.tvaTileSolid
+                    : TEX.tvaTileInterior
+                  : exposedTop
+                    ? TEX.tileGrass
+                    : TEX.tileDirt;
             this.scene.add.image(px, py, tex).setDepth(DEPTH.tiles);
             break;
           }
-          case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+          case 'oneway': {
+            const onewayTex = this.def.id === 'level-4' ? TEX.tvaTileOneway : TEX.tileOneway;
+            this.scene.add.image(px, py, onewayTex).setDepth(DEPTH.oneway);
             break;
+          }
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
             break;

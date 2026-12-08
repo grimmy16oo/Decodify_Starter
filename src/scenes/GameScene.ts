@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { askLines } from '@/ai/client';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
+import { TVA_COLORS, resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -17,6 +17,10 @@ import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
+import type { TemporalLaser } from '@/entities/tva/TemporalLaser';
+import { TemporalPortal } from '@/entities/tva/TemporalPortal';
+import type { TimeCrystal } from '@/entities/tva/TimeCrystal';
+import type { TvaSwitch } from '@/entities/tva/TvaSwitch';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { DimensionState, zoneBoundsFor, type GalleryDimension } from '@/systems/DimensionState';
 import { gameState } from '@/systems/GameState';
@@ -25,9 +29,10 @@ import { LevelManager } from '@/systems/LevelManager';
 import { MovementGuideState } from '@/systems/MovementGuideState';
 import { save } from '@/systems/SaveManager';
 import { soundSynth } from '@/systems/SoundSynth';
+import { TvaMissionState, tvaZoneForCol, tvaZoneTitle } from '@/systems/TvaSystems';
 import { resolveCorruptedBlockHit } from '@/utils/corruptedBlock';
 import { TuningPanel } from '@/ui/TuningPanel';
-import type { LevelDef, RunResult } from '@/types';
+import type { LevelDef, RunResult, TvaZoneId } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -40,6 +45,9 @@ export interface WorldGroups {
   portals: Phaser.Physics.Arcade.StaticGroup;
   dimensionPlatforms: Phaser.Physics.Arcade.Group;
   canvasPieces: Phaser.Physics.Arcade.Group;
+  tvaCrystals: Phaser.Physics.Arcade.Group;
+  tvaLasers: Phaser.Physics.Arcade.StaticGroup;
+  tvaSwitches: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -78,6 +86,19 @@ export class GameScene extends Phaser.Scene {
   private lastAiHintKey = '';
   private aiOffline = false;
   private lastGoalLockedToastAt = -10000;
+  private tvaMission?: TvaMissionState;
+  private tvaPortal?: TemporalPortal;
+  private tvaElapsedMs = 0;
+  private tvaLastClockTickSec = -1;
+  private tvaCurrentZone: TvaZoneId = 1;
+  private nearTvaSwitch?: TvaSwitch;
+  private tvaClockHands: Array<{
+    minute: Phaser.GameObjects.Rectangle;
+    hour: Phaser.GameObjects.Rectangle;
+    speed: number;
+  }> = [];
+  private tvaMonitors: Phaser.GameObjects.Image[] = [];
+  private tvaAmbientEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -116,18 +137,32 @@ export class GameScene extends Phaser.Scene {
     this.lastAiHintKey = '';
     this.aiOffline = false;
     this.lastGoalLockedToastAt = -10000;
+    this.tvaMission = undefined;
+    this.tvaPortal = undefined;
+    this.tvaElapsedMs = 0;
+    this.tvaLastClockTickSec = -1;
+    this.tvaCurrentZone = 1;
+    this.nearTvaSwitch = undefined;
+    this.tvaClockHands = [];
+    this.tvaMonitors = [];
+    this.tvaAmbientEmitter = undefined;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
 
-    const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
-
     if (def.id === 'level-3') {
+      this.cameras.main.setBackgroundColor(0x0b0e18);
       this.dimensionState = new DimensionState(4);
       this.createGalleryBackgrounds();
+    } else if (def.id === 'level-4') {
+      this.cameras.main.setBackgroundColor(TVA_COLORS.charcoal);
+      this.tvaMission = new TvaMissionState(3, 2);
+      this.createTvaBackground((def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    } else {
+      const theme = resolveTheme(def.theme);
+      createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
     }
 
     this.groups = {
@@ -141,6 +176,9 @@ export class GameScene extends Phaser.Scene {
       portals: this.physics.add.staticGroup(),
       dimensionPlatforms: this.physics.add.group({ allowGravity: false }),
       canvasPieces: this.physics.add.group({ allowGravity: false }),
+      tvaCrystals: this.physics.add.group({ allowGravity: false }),
+      tvaLasers: this.physics.add.staticGroup(),
+      tvaSwitches: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -153,14 +191,21 @@ export class GameScene extends Phaser.Scene {
     this.setupCollisions();
     this.setupMovementGuide();
     this.setupGalleryLevel();
+    this.setupTvaLevel();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     this.scene.launch(SCENES.HUD, {
       levelId: def.id,
       showTutorial: Boolean(this.guideState),
       isGallery: Boolean(this.dimensionState),
+      isTva: Boolean(this.tvaMission),
     });
     this.scene.bringToTop(SCENES.HUD);
+
+    if (this.tvaMission) {
+      this.emitTvaChanged();
+      bus.emit('tva:zone', { zone: 1, title: tvaZoneTitle(1) });
+    }
 
     bus.emit('level:started', {
       levelId: def.id,
@@ -181,6 +226,13 @@ export class GameScene extends Phaser.Scene {
       this.guideState = undefined;
       this.tutorialBarrier = undefined;
       this.tutorialBarrierCollider = undefined;
+      this.tvaAmbientEmitter?.destroy();
+      this.tvaAmbientEmitter = undefined;
+      this.tvaClockHands = [];
+      this.tvaMonitors = [];
+      this.tvaPortal = undefined;
+      this.tvaMission = undefined;
+      this.nearTvaSwitch = undefined;
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -212,6 +264,7 @@ export class GameScene extends Phaser.Scene {
     this.clampPlayerToLevel();
     this.updateMovementGuide(delta);
     this.updatePortals(time);
+    this.updateTva(time, delta);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -293,6 +346,21 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
+    this.physics.add.overlap(this.player, this.groups.tvaCrystals, (_p, object) => {
+      this.handleTimeCrystal(object as TimeCrystal);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.tvaLasers, (_p, object) => {
+      this.handleLaserHit(object as TemporalLaser);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.tvaSwitches, (_p, object) => {
+      const sw = object as TvaSwitch;
+      if (this.dying || this.finished) return;
+      sw.markNear(this.time.now);
+      if (!sw.activated) this.nearTvaSwitch = sw;
+    });
+
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
     });
@@ -321,6 +389,18 @@ export class GameScene extends Phaser.Scene {
             });
           }
           return;
+        }
+        if (this.tvaMission && this.tvaMission.portalState !== 'ACTIVE') {
+          if (this.time.now - this.lastGoalLockedToastAt > 1800) {
+            this.lastGoalLockedToastAt = this.time.now;
+            bus.emit('toast', {
+              text: `Timedoor Locked! Crystals ${this.tvaMission.crystalCount}/3 · Switches ${this.tvaMission.switchCount}/2`,
+            });
+          }
+          return;
+        }
+        if (this.tvaMission) {
+          soundSynth.playLevelComplete();
         }
         this.completeLevel();
       });
@@ -528,6 +608,264 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /* ---------------------------------------- tva: the temporal facility 4 */
+
+  private createTvaBackground(widthPx: number): void {
+    // Parallax Layer 1 (0.08): Dark metallic facility walls, tall windows & amber skyline
+    const farGfx = this.add.graphics().setScrollFactor(0.08).setDepth(DEPTH.background + 1);
+    const farSpan = widthPx * 0.16 + GAME.WIDTH + 240;
+    farGfx.fillStyle(0x1f1d24, 1);
+    farGfx.fillRect(-40, 0, farSpan + 80, GAME.HEIGHT);
+    for (let x = 20; x < farSpan; x += 220) {
+      farGfx.fillStyle(0x2d2424, 0.9);
+      farGfx.fillRect(x, 60, 140, 290);
+      farGfx.fillStyle(0xf28c28, 0.14);
+      farGfx.fillRect(x + 12, 74, 116, 220);
+      // Distant TVA tower silhouette inside frosted window
+      farGfx.fillStyle(0x39241f, 0.8);
+      farGfx.fillRect(x + 28, 175, 22, 119);
+      farGfx.fillRect(x + 62, 145, 28, 149);
+      farGfx.fillRect(x + 98, 195, 18, 99);
+    }
+
+    // Parallax Layer 2 (0.24): Giant animated analog clocks, office bays & CRT monitors
+    const midSpan = widthPx * 0.34 + GAME.WIDTH + 240;
+    const officeGfx = this.add.graphics().setScrollFactor(0.24).setDepth(DEPTH.hills - 1);
+    for (let x = 0; x < midSpan; x += 320) {
+      officeGfx.fillStyle(0x282124, 0.92);
+      officeGfx.fillRect(x, 82, 240, GAME.HEIGHT - 82);
+      officeGfx.fillStyle(0x39241f, 0.9);
+      officeGfx.fillRect(x + 12, 92, 216, 14);
+      // Office mezzanine railing
+      officeGfx.fillStyle(0x55515a, 0.9);
+      officeGfx.fillRect(x, 316, 260, 8);
+    }
+
+    for (let x = 180; x < midSpan; x += 380) {
+      this.add.image(x, 195, TEX.tvaClock).setScrollFactor(0.24).setDepth(DEPTH.hills);
+      const hour = this.add
+        .rectangle(x, 195, 4, 34, 0xffb347)
+        .setOrigin(0.5, 0.88)
+        .setScrollFactor(0.24)
+        .setDepth(DEPTH.hills + 1);
+      const minute = this.add
+        .rectangle(x, 195, 2.5, 52, 0xf28c28)
+        .setOrigin(0.5, 0.9)
+        .setScrollFactor(0.24)
+        .setDepth(DEPTH.hills + 1);
+      hour.rotation = (x % 7) * 0.7;
+      minute.rotation = (x % 11) * 0.5;
+      this.add
+        .circle(x, 195, 5, 0xffb347)
+        .setScrollFactor(0.24)
+        .setDepth(DEPTH.hills + 2);
+      this.tvaClockHands.push({ minute, hour, speed: 0.42 });
+
+      const monitor = this.add
+        .image(x + 165, 294, TEX.tvaMonitor)
+        .setScrollFactor(0.24)
+        .setDepth(DEPTH.hills);
+      this.tvaMonitors.push(monitor);
+    }
+
+    // Parallax Layer 3 (0.45): Glowing orange fluorescent light pillars, ducts, banners & motes
+    const nearSpan = widthPx * 0.55 + GAME.WIDTH + 240;
+    const nearGfx = this.add.graphics().setScrollFactor(0.45).setDepth(DEPTH.clouds - 2);
+    nearGfx.fillStyle(0x2c2830, 0.85);
+    nearGfx.fillRect(-40, 56, nearSpan + 80, 18);
+
+    for (let x = 90; x < nearSpan; x += 260) {
+      this.add
+        .image(x, 270, TEX.tvaLightPillar)
+        .setAlpha(0.55)
+        .setScrollFactor(0.45)
+        .setDepth(DEPTH.clouds - 1);
+    }
+
+    this.tvaAmbientEmitter = this.add.particles(GAME.WIDTH / 2, GAME.HEIGHT / 2, TEX.particle, {
+      x: { min: -GAME.WIDTH / 2, max: GAME.WIDTH / 2 },
+      y: { min: -GAME.HEIGHT / 2 + 64, max: GAME.HEIGHT / 2 - 32 },
+      speedY: { min: -16, max: -5 },
+      speedX: { min: -6, max: 6 },
+      lifespan: 2600,
+      frequency: 140,
+      scale: { start: 0.55, end: 0 },
+      alpha: { start: 0.5, end: 0 },
+      tint: [TVA_COLORS.primaryOrange, TVA_COLORS.brightAmber],
+    });
+    this.tvaAmbientEmitter.setScrollFactor(0).setDepth(DEPTH.clouds + 1);
+  }
+
+  private setupTvaLevel(): void {
+    if (!this.tvaMission || !this.level.goal) return;
+    // Skin Level 4's Goal with our 3-state TVA Timedoor Portal overlay
+    this.level.goal.setVisible(false);
+    this.tvaPortal = new TemporalPortal(
+      this,
+      this.level.goal.x,
+      this.level.goal.y - GAME.TILE_SIZE / 2,
+    );
+  }
+
+  private updateTva(time: number, delta: number): void {
+    const mission = this.tvaMission;
+    if (!mission) return;
+
+    const dtSec = Math.min(delta, 40) / 1000;
+    this.tvaElapsedMs += delta;
+
+    // 1. Animate analog facility clocks + crisp 1 Hz escapement tick
+    for (const clock of this.tvaClockHands) {
+      clock.minute.rotation += clock.speed * dtSec;
+      clock.hour.rotation += (clock.speed / 12) * dtSec;
+    }
+    const tickSec = Math.floor(this.tvaElapsedMs / 1000);
+    if (tickSec !== this.tvaLastClockTickSec) {
+      this.tvaLastClockTickSec = tickSec;
+      soundSynth.playClockTick();
+    }
+
+    // 2. Subtle CRT monitor flicker
+    for (let i = 0; i < this.tvaMonitors.length; i++) {
+      const m = this.tvaMonitors[i];
+      if (!m.active) continue;
+      m.setAlpha(0.76 + 0.22 * Math.abs(Math.sin(this.tvaElapsedMs / 190 + i * 1.4)));
+    }
+
+    // 3. Sync Temporal Lasers with viewport-proximity audio cues
+    const camCenterX = this.cameras.main.scrollX + GAME.WIDTH / 2;
+    let warnPlayed = false;
+    let firePlayed = false;
+    for (const child of this.groups.tvaLasers.getChildren()) {
+      const laser = child as TemporalLaser;
+      const inEarshot = Math.abs(laser.x - camCenterX) < GAME.WIDTH * 0.72;
+      const res = laser.sync(this.tvaElapsedMs, inEarshot);
+      if (res.justEnteredWarning && !warnPlayed) {
+        warnPlayed = true;
+        soundSynth.playLaserWarning();
+      }
+      if (res.justFired && !firePlayed) {
+        firePlayed = true;
+        soundSynth.playLaserFire();
+      }
+    }
+
+    // 4. Refresh switch prompts & handle [E] / W / Up activation
+    for (const child of this.groups.tvaSwitches.getChildren()) {
+      (child as TvaSwitch).refreshPrompt(time);
+    }
+    const sw = this.nearTvaSwitch;
+    this.nearTvaSwitch = undefined;
+    if (sw && !sw.activated && input.consumeInteract()) {
+      this.activateTvaSwitch(sw);
+    }
+
+    // 5. Zone-entry banners
+    const playerCol = Math.floor(this.player.x / this.level.tileSize);
+    const zone = tvaZoneForCol(playerCol);
+    if (zone !== this.tvaCurrentZone) {
+      this.tvaCurrentZone = zone;
+      bus.emit('tva:zone', { zone, title: tvaZoneTitle(zone) });
+    }
+
+    // 6. Advance Temporal Portal activation surge & render
+    const { portalJustActivated } = mission.step(delta);
+    if (portalJustActivated) {
+      this.emitTvaChanged();
+      soundSynth.playPortalActivate();
+      this.cameras.main.flash(220, 255, 200, 120);
+      if (this.tvaPortal) {
+        this.burst(this.tvaPortal.x, this.tvaPortal.y - 44, TVA_COLORS.brightAmber, 22);
+        this.burst(this.tvaPortal.x, this.tvaPortal.y - 44, TVA_COLORS.temporalPurple, 14);
+      }
+      bus.emit('toast', { text: 'Temporal Exit Portal ACTIVE! Reach the Timedoor!' });
+    }
+    this.tvaPortal?.updateVisuals(mission.portalState, this.tvaElapsedMs);
+  }
+
+  private emitTvaChanged(): void {
+    const m = this.tvaMission;
+    if (!m) return;
+    bus.emit('tva:changed', {
+      crystals: m.crystalCount,
+      totalCrystals: m.totalCrystals,
+      switches: m.switchCount,
+      totalSwitches: m.totalSwitches,
+      objective: m.objectiveText,
+      portalState: m.portalState,
+    });
+  }
+
+  private handleTimeCrystal(crystal: TimeCrystal): void {
+    if (this.dying || this.finished || !this.tvaMission) return;
+    if (!crystal.collect()) return;
+
+    const res = this.tvaMission.collectCrystal(crystal.crystalId);
+    if (!res.collectedNow) return;
+
+    gameState.addScore(150);
+    soundSynth.playCrystalPickup();
+    this.burst(crystal.x, crystal.y, TVA_COLORS.temporalPurple, 14);
+    this.emitTvaChanged();
+
+    if (this.tvaMission.objectivesComplete) {
+      bus.emit('toast', { text: 'All objectives complete! Temporal Portal charging!' });
+    } else if (res.allCollected) {
+      bus.emit('toast', { text: '3/3 Time Crystals secured! Activate both Control Switches!' });
+    } else {
+      bus.emit('toast', { text: `Time Crystal ${res.count}/${res.total} collected! (+150)` });
+    }
+  }
+
+  private activateTvaSwitch(sw: TvaSwitch): void {
+    if (!this.tvaMission || !sw.activate()) return;
+
+    const res = this.tvaMission.activateSwitch(sw.switchId);
+    if (!res.activatedNow) return;
+
+    gameState.addScore(100);
+    soundSynth.playSwitchToggle();
+    this.burst(sw.x, sw.y - 24, TVA_COLORS.brightAmber, 14);
+    this.cameras.main.shake(80, 0.003);
+
+    if (sw.switchId === '1') {
+      for (const child of this.groups.platforms.getChildren()) {
+        const plat = child as MovingPlatform;
+        if (plat.requiresSwitch === '1' && !plat.isPowered) {
+          plat.unlockPower();
+          this.burst(plat.x, plat.y, TVA_COLORS.primaryOrange, 10);
+        }
+      }
+      bus.emit('toast', { text: 'Switch 1 Activated! Temporal Platforms Online!' });
+    } else {
+      bus.emit('toast', { text: 'Switch 2 Activated! Temporal Exit Mechanism Primed!' });
+    }
+
+    if (this.tvaMission.objectivesComplete) {
+      if (this.tvaPortal) {
+        this.burst(this.tvaPortal.x, this.tvaPortal.y - 44, TVA_COLORS.brightAmber, 16);
+      }
+    }
+    this.emitTvaChanged();
+  }
+
+  private handleLaserHit(laser: TemporalLaser): void {
+    if (this.dying || this.finished) return;
+    if (laser.currentPhase !== 'ACTIVE' || this.player.dash.hasIFrames) return;
+    this.damagePlayer(laser.x, TVA_COLORS.hazardRed);
+  }
+
+  private damagePlayer(fromX: number, burstTint = 0xff6b6b): void {
+    if (this.dying || this.finished) return;
+    if (!this.player.hurt(fromX, this.time.now)) return;
+    this.burst(this.player.x, this.player.y, burstTint, 6);
+    this.cameras.main.shake(90, 0.004);
+    if (!gameState.loseLife()) {
+      this.dying = true;
+      this.gameOver();
+    }
+  }
+
   private setupMovementGuide(): void {
     if (this.levelDef.id !== '1-1' || gameState.tutorialCompleted) return;
 
@@ -655,12 +993,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) {
-      this.dying = true;
-      this.gameOver();
-    }
+    this.damagePlayer(enemy.x, 0xff6b6b);
   }
 
   private handleCorruptedBlock(block: CorruptedBlock): boolean {

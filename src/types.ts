@@ -51,7 +51,10 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'tva';
+
+export type TvaPortalState = 'LOCKED' | 'ACTIVATING' | 'ACTIVE';
+export type TvaZoneId = 1 | 2 | 3 | 4;
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -86,6 +89,15 @@ export interface GameEvents {
   'dimension:changed': { dimension: GalleryDimension; badge: string };
   'canvas:changed': { count: number; total: number };
   'masterpiece:restored': Record<string, never>;
+  'tva:changed': {
+    crystals: number;
+    totalCrystals: number;
+    switches: number;
+    totalSwitches: number;
+    objective: string;
+    portalState: TvaPortalState;
+  };
+  'tva:zone': { zone: TvaZoneId; title: string };
 }
 
 /** Result handed to the ResultScene. */

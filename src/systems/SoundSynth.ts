@@ -152,6 +152,89 @@ class SoundSynth {
     });
   }
 
+  /** Crisp mechanical analog TVA clock tick. */
+  playClockTick(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    this.playTone(ctx, ctx.currentTime, 1180, 0.032, 0.04, 'triangle');
+  }
+
+  /** Rising telemetry chirp while Temporal Laser warns before firing. */
+  playLaserWarning(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 540, 0.09, 0.045, 'sine');
+    this.playTone(ctx, now + 0.08, 720, 0.09, 0.05, 'sine');
+  }
+
+  /** Sharp temporal beam discharge when laser turns ACTIVE. */
+  playLaserFire(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  /** Shimmering purple crystalline pickup chime for Time Crystals. */
+  playCrystalPickup(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 659.25, 0.14, 0.08, 'sine');
+    this.playTone(ctx, now + 0.05, 880, 0.16, 0.08, 'triangle');
+    this.playTone(ctx, now + 0.1, 1318.5, 0.24, 0.08, 'sine');
+  }
+
+  /** Heavy industrial switch toggle click + amber power-up tone. */
+  playSwitchToggle(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 420, 0.06, 0.09, 'square');
+    this.playTone(ctx, now + 0.04, 660, 0.18, 0.08, 'triangle');
+  }
+
+  /** Temporal Exit Portal surge activation chord. */
+  playPortalActivate(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [330, 440, 659.25, 880, 1174.66].forEach((freq, i) => {
+      this.playTone(ctx, now + i * 0.07, freq, 0.32, 0.08, 'triangle');
+    });
+  }
+
+  /** Victorious fanfare on completing Level 4 / level exit. */
+  playLevelComplete(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      this.playTone(ctx, now + i * 0.085, freq, 0.3, 0.09, 'triangle');
+    });
+  }
+
   private playTone(
     ctx: AudioContext,
     startTime: number,

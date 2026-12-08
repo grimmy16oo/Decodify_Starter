@@ -23,6 +23,9 @@ export class HudScene extends Phaser.Scene {
   private guide?: MovementGuideOverlay;
   private dimensionText?: Phaser.GameObjects.Text;
   private canvasText?: Phaser.GameObjects.Text;
+  private tvaCrystalsText?: Phaser.GameObjects.Text;
+  private tvaSwitchesText?: Phaser.GameObjects.Text;
+  private tvaObjectiveText?: Phaser.GameObjects.Text;
   private dashFill!: Phaser.GameObjects.Rectangle;
   private dashLabel!: Phaser.GameObjects.Text;
   private dashCooldownRemaining = 0;
@@ -35,7 +38,12 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string; showTutorial?: boolean; isGallery?: boolean }): void {
+  create(data: {
+    levelId?: string;
+    showTutorial?: boolean;
+    isGallery?: boolean;
+    isTva?: boolean;
+  }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.dashCooldownRemaining = 0;
     this.dashCooldownTotal = 1;
@@ -104,14 +112,14 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, 66, '', {
+      .text(GAME.WIDTH / 2, data.isTva ? 104 : 66, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
         backgroundColor: '#0b1220cc',
         padding: { x: 14, y: 8 },
         align: 'center',
-        wordWrap: { width: data.isGallery ? 500 : 620 },
+        wordWrap: { width: data.isGallery || data.isTva ? 540 : 620 },
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
@@ -151,6 +159,53 @@ export class HudScene extends Phaser.Scene {
         .setDepth(DEPTH.hud);
     }
 
+    if (data.isTva) {
+      this.add
+        .image(24, 73, TEX.tvaCrystal)
+        .setScale(0.68)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+
+      this.tvaCrystalsText = this.add
+        .text(40, 62, 'TIME CRYSTALS: 0/3', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#e9d5ff',
+          backgroundColor: '#171719dd',
+          padding: { x: 8, y: 4 },
+        })
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+
+      this.tvaSwitchesText = this.add
+        .text(224, 62, 'SWITCHES: 0/2', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#ffb347',
+          backgroundColor: '#171719dd',
+          padding: { x: 8, y: 4 },
+        })
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+
+      this.tvaObjectiveText = this.add
+        .text(GAME.WIDTH - 16, 62, 'COLLECT 3 TIME CRYSTALS', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#f28c28',
+          backgroundColor: '#171719dd',
+          padding: { x: 10, y: 4 },
+        })
+        .setOrigin(1, 0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
+    }
+
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
@@ -174,6 +229,29 @@ export class HudScene extends Phaser.Scene {
           this.canvasText.setColor('#b7f0c8').setBackgroundColor('#10251cdd');
         }
       }),
+      bus.on('tva:changed', ({ crystals, totalCrystals, switches, totalSwitches, objective, portalState }) => {
+        if (this.tvaCrystalsText) {
+          this.tvaCrystalsText.setText(`TIME CRYSTALS: ${crystals}/${totalCrystals}`);
+          this.tvaCrystalsText.setColor(crystals >= totalCrystals ? '#b7f0c8' : '#e9d5ff');
+        }
+        if (this.tvaSwitchesText) {
+          this.tvaSwitchesText.setText(`SWITCHES: ${switches}/${totalSwitches}`);
+          this.tvaSwitchesText.setColor(switches >= totalSwitches ? '#b7f0c8' : '#ffb347');
+        }
+        if (this.tvaObjectiveText) {
+          this.tvaObjectiveText.setText(objective);
+          this.tvaObjectiveText.setColor(
+            portalState === 'ACTIVE'
+              ? '#b7f0c8'
+              : portalState === 'ACTIVATING'
+                ? '#e9d5ff'
+                : crystals >= totalCrystals
+                  ? '#ffb347'
+                  : '#f28c28',
+          );
+        }
+      }),
+      bus.on('tva:zone', ({ title }) => this.showToast(title)),
       bus.on('tutorial:step', ({ step, phase, keyActive }) => {
         this.guide?.updateStep(step, phase, keyActive);
       }),
@@ -216,6 +294,9 @@ export class HudScene extends Phaser.Scene {
       this.guide = undefined;
       this.dimensionText = undefined;
       this.canvasText = undefined;
+      this.tvaCrystalsText = undefined;
+      this.tvaSwitchesText = undefined;
+      this.tvaObjectiveText = undefined;
       this.touch?.destroy();
       this.touch = undefined;
     });

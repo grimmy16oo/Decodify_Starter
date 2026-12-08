@@ -46,6 +46,22 @@ export const TEX = {
   galleryInkPuddle: 'gallery-ink-puddle',
   galleryPaletteKnife: 'gallery-palette-knife',
   galleryGhostCurator: 'gallery-ghost-curator',
+  tvaTileSolid: 'tva-tile-solid',
+  tvaTileInterior: 'tva-tile-interior',
+  tvaTileOneway: 'tva-tile-oneway',
+  tvaPlatform: 'tva-platform',
+  tvaCrystal: 'tva-crystal',
+  tvaLaserEmitter: 'tva-laser-emitter',
+  tvaLaserBeam: 'tva-laser-beam',
+  tvaSwitchOff: 'tva-switch-off',
+  tvaSwitchOn: 'tva-switch-on',
+  tvaDrone: 'tva-drone',
+  tvaPortal: 'tva-portal',
+  tvaClock: 'tva-clock',
+  tvaMonitor: 'tva-monitor',
+  tvaDesk: 'tva-desk',
+  tvaBanner: 'tva-banner',
+  tvaLightPillar: 'tva-light-pillar',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */

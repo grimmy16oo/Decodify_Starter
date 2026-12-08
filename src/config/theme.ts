@@ -29,7 +29,24 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  tva: {
+    sky: 0x171719,
+    hillFar: 0x39241f,
+    hillNear: 0x55515a,
+    cloud: 0xf28c28,
+    accent: 0xffb347,
+  },
 };
+
+export const TVA_COLORS = {
+  primaryOrange: 0xf28c28,
+  brightAmber: 0xffb347,
+  darkBrown: 0x39241f,
+  charcoal: 0x171719,
+  metallicGrey: 0x55515a,
+  temporalPurple: 0xa855f7,
+  hazardRed: 0xff3434,
+} as const;
 
 export function resolveTheme(name?: string): Theme {
   if (name && name in THEMES) return THEMES[name as ThemeName];

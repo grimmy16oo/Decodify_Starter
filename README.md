@@ -25,6 +25,8 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
+| Glitch Dash | `Shift` or `X` |
+| Interact (TVA Switches / Portals) | `E`, `W`, or Up |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
@@ -54,8 +56,14 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
+- **1-1 "First Steps"** (with an interactive 3-step movement practice guide) and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **level-3 "The Living Gallery"**: Multi-dimension museum hub with Starlit Canvas & Golden Autumn painting realms and canvas piece restoration.
+- **level-4 "TVA: The Temporal Facility"**: Retro-futuristic 4-zone TVA gauntlet (`TVA Reception`, `Temporal Security`, `Time Control Room`, `Temporal Escape`) featuring:
+  - 4-layer procedural pixel-art parallax facility (metallic architecture, animated analog clocks, flickering CRT monitors, fluorescent orange light pillars, ambient motes).
+  - **Time Crystals (3)** & **TVA Control Switches (2)** wired to moving platforms and the 3-state **Temporal Exit Portal** (`Locked -> Activating -> Active`).
+  - Timed **Temporal Laser Scanners** (`WARNING -> ACTIVE -> INACTIVE` cycle with invulnerability frames on hit) and patrolling **Security Drones**.
+  - Dedicated HUD objective strip (`TIME CRYSTALS: 0/3`, `SWITCHES: 0/2`, dynamic objectives, zone banners) and Web Audio procedural SFX (`SoundSynth.ts`).
+- **Procedural canvas art** in `src/core/textures.ts`, `src/core/galleryTextures.ts`, and `src/core/tvaTextures.ts`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).

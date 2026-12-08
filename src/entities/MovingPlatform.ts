@@ -10,6 +10,10 @@ export interface MovingPlatformOptions {
   dy?: number;
   /** Average travel speed, px/s. */
   speed?: number;
+  /** Optional custom texture key (e.g. TVA hover plate). */
+  texture?: string;
+  /** Optional TVA switch ID required to power this platform. */
+  requiresSwitch?: string;
 }
 
 /**
@@ -23,8 +27,17 @@ export interface MovingPlatformOptions {
 export class MovingPlatform extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
+  private moveTween?: Phaser.Tweens.Tween;
+  readonly requiresSwitch?: string;
+  private powerBadge?: Phaser.GameObjects.Text;
+  private powered = true;
+
   constructor(scene: GameScene, x: number, y: number, options: MovingPlatformOptions = {}) {
-    super(scene, x, y, TEX.platform);
+    const tex =
+      options.texture ?? (scene.levelDef?.id === 'level-4' ? TEX.tvaPlatform : TEX.platform);
+    super(scene, x, y, tex);
+    this.requiresSwitch = options.requiresSwitch;
+
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.platforms);
@@ -48,7 +61,7 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
     const speed = Math.max(10, options.speed ?? 80);
     const duration = (distance / speed) * 1000;
 
-    scene.tweens.add({
+    this.moveTween = scene.tweens.add({
       targets: this,
       x: x + dx,
       y: y + dy,
@@ -57,5 +70,48 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+
+    if (this.requiresSwitch) {
+      this.powered = false;
+      this.moveTween.pause();
+      this.setAlpha(0.5);
+      this.setTint(0x7c5a44);
+      this.powerBadge = scene.add
+        .text(this.x, this.y - 18, `LOCKED [SW ${this.requiresSwitch}]`, {
+          fontFamily: GAME.MONO,
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#ffb347',
+          backgroundColor: '#171719cc',
+          padding: { x: 4, y: 2 },
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.npcs);
+
+      this.once('destroy', () => {
+        this.powerBadge?.destroy();
+        this.powerBadge = undefined;
+      });
+    }
+  }
+
+  get isPowered(): boolean {
+    return this.powered;
+  }
+
+  unlockPower(): void {
+    if (this.powered) return;
+    this.powered = true;
+    this.clearTint();
+    this.setAlpha(1);
+    this.moveTween?.resume();
+    this.powerBadge?.destroy();
+    this.powerBadge = undefined;
+  }
+
+  setTimeScale(scale: number): void {
+    if (this.moveTween) {
+      this.moveTween.timeScale = scale;
+    }
   }
 }
